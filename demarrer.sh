@@ -11,6 +11,8 @@ fi
 if [ ! -f .env ]; then
   password=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
   (umask 077 && printf 'STUDYHUB_DB_PASSWORD=%s\nSTUDYHUB_PORT=8090\n' "$password" > .env)
+  # Un téléchargement raté n'empêche pas de démarrer.
+  sh ./modeles.sh || true
 fi
 
 echo "Démarrage de StudyHub. Le premier lancement télécharge les composants et peut prendre plusieurs minutes."

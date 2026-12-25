@@ -1,6 +1,6 @@
 /**
  * Mesure la qualité des réponses tirées des documents, avec les vrais modèles.
- * Seulement sur une instance vide, jamais sur la tienne : voir README.md. Usage : node mesure.mjs [adresse] [modèle]
+ * Seulement sur une instance vide, jamais sur la tienne : voir docs/guide.md. Usage : node mesure.mjs [adresse] [modèle]
  */
 import { writeFile } from 'node:fs/promises'
 import { call, prepare, until } from './instance.mjs'

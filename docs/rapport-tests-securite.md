@@ -56,7 +56,7 @@ Les 168 bibliothèques Java et les 428 bibliothèques JavaScript, outils de dév
 
 ## Qualité de l'IA
 
-Mesurée sur le PC d'Aksil le 24 décembre 2026 avec qwen3:8b et quatre cours inventés pour l'essai, jamais avec de vrais cours. Les réponses ont été relues une à une. L'échantillon est petit : ce sont des tendances.
+Mesurée sur le PC d'Accyl le 24 décembre 2026 avec qwen3:8b et quatre cours inventés pour l'essai, jamais avec de vrais cours. Les réponses ont été relues une à une. L'échantillon est petit : ce sont des tendances.
 
 | Fonction | Version 0.12.0 | Version 1.0.0 |
 |---|---|---|
@@ -75,7 +75,7 @@ La version 1.0.1 a été mesurée à nouveau sur deux fonctions :
 
 ### Rangement de nouveaux cours (version 1.2.0)
 
-Mesuré sur le PC d'Aksil le 25 décembre 2026 avec qwen3:8b, dans une copie vide de StudyHub. Les propositions sont comparées au rangement fait à la main pour l'import. Seuls des nombres sont sortis de l'ordinateur.
+Mesuré sur le PC d'Accyl le 25 décembre 2026 avec qwen3:8b, dans une copie vide de StudyHub. Les propositions sont comparées au rangement fait à la main pour l'import. Seuls des nombres sont sortis de l'ordinateur.
 
 | Mesure | Premiers fichiers | Autres fichiers |
 |---|---|---|

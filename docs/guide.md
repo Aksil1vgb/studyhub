@@ -8,7 +8,7 @@ Le détail de chaque fonction, l’import d’un dossier entier et les commandes
 2. Double-clique sur `Demarrer.cmd` (`sh demarrer.sh` sous Linux ou macOS). Le premier lancement télécharge les composants, dont LibreOffice et Tesseract, et peut prendre plusieurs minutes.
 3. L'application s'ouvre sur <http://localhost:8090>. Crée ton compte.
 
-L'assistant a besoin d'[Ollama](https://ollama.com/download), installé sur l’ordinateur et non dans Docker, pour utiliser la carte graphique. Installe-le, puis télécharge deux modèles dans un terminal : `ollama pull qwen3:8b` (5,2 Go, rédige les réponses) et `ollama pull qwen3-embedding:0.6b` (640 Mo, cherche dans tes documents). Tout le reste de StudyHub fonctionne sans Ollama.
+L'assistant a besoin d'[Ollama](https://ollama.com/download), installé sur l'ordinateur et non dans Docker, pour utiliser la carte graphique. Au premier lancement, StudyHub propose trois modèles, avec leur taille et la mémoire nécessaire, et télécharge celui que tu choisis. `Modeles.cmd` (`sh modeles.sh` sous Linux ou macOS) repose la question quand tu veux. Tout le reste de StudyHub fonctionne sans Ollama.
 
 ### Ollama sous Linux
 

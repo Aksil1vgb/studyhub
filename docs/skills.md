@@ -27,7 +27,7 @@ Trois skills officiels, copiés sans modification :
 
 ## En cas de conflit
 
-1. Les demandes d'Aksil et le dossier de conception.
+1. Les demandes d'Accyl et le dossier de conception.
 2. Les six skills du projet.
 3. Les skills officiels.
 
@@ -82,4 +82,4 @@ Chaque skill du projet contient aussi un cas dans `evals/`, avec la demande et l
 - **Choix du skill** : 20 demandes courtes sur 20 orientées comme prévu, à partir des seules descriptions. C'est une simulation, pas le déclenchement réel dans Claude Code.
 - **Corrigé après ces essais** : couleur en dur dans une boîte de dialogue, erreur sur H2, JSON coupé confondu avec un modèle arrêté, origine de la réponse et cours bloquants absents de la passerelle IA.
 
-Non testé : les vrais modèles Ollama et la carte graphique, la conversion LibreOffice, Playwright, le déclenchement réel sur le PC d'Aksil.
+Non testé : les vrais modèles Ollama et la carte graphique, la conversion LibreOffice, Playwright, le déclenchement réel sur le PC d'Accyl.

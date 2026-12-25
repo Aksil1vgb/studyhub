@@ -4,12 +4,12 @@ StudyHub est aussi une expérience : jusqu'où peut-on aller en développant ave
 
 ## Qui a fait quoi
 
-| Aksil | L'IA (Claude Code) |
+| Accyl | L'IA (Claude Code) |
 |---|---|
 | L'idée, et le cahier des charges complet | L'architecture, proposée puis soumise à validation |
 | La demande d'écrire des règles de travail avant de coder | L'écriture de ces règles, sous forme de skills |
 | La validation de la conception, puis de l'avancement pour lancer la suite | Le code, les migrations, les tests et la documentation |
-| L'essai sur de vrais cours de L3 : 156 documents importés | La relecture page par page du texte extrait de ces documents, à la demande d'Aksil |
+| L'essai sur de vrais cours de L3 : 156 documents importés | La relecture page par page du texte extrait de ces documents, à la demande d'Accyl |
 | Un bug trouvé en utilisant le diaporama | Sa correction, avec un test |
 | Les demandes de changement : import des cours, rangement par l'IA, diaporama | Les essais, les mesures et le compte rendu de ce qui ne marche pas |
 | La demande d'un contrôle complet avant la publication | Ce contrôle, qui a trouvé un défaut corrigé en 1.3.2 |

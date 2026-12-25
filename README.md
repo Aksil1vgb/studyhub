@@ -4,7 +4,7 @@ Une application web qui transforme tes propres cours en outil de révision : ré
 
 ![Tableau de bord de StudyHub](docs/captures/tableau-de-bord.png)
 
-> Projet full stack développé avec une IA (Claude Code) et supervisé par moi, [Aksil](https://github.com/Aksil1vgb), étudiant en L3 Informatique. Le code a été écrit par l’IA. L’idée, le cahier des charges, les validations et l’essai sur de vrais cours viennent de moi. [Comment on a travaillé](docs/methode.md).
+> Projet full stack développé avec une IA (Claude Code) et supervisé par moi, [Accyl](https://github.com/Aksil1vgb), étudiant en L3 Informatique. Le code a été écrit par l’IA. L’idée, le cahier des charges, les validations et l’essai sur de vrais cours viennent de moi. [Comment on a travaillé](docs/methode.md).
 
 Sommaire : [L'idée](#lidée) · [Ce que fait l'application](#ce-que-fait-lapplication) · [L'installer chez toi](#linstaller-chez-toi) · [Technologies](#technologies) · [Architecture](#architecture) · [Fait avec une IA](#fait-avec-une-ia) · [Sécurité](#sécurité) · [Limites](#limites)
 
@@ -49,7 +49,7 @@ Tu obtiens une application vide, avec ton compte et tes documents, sur ton ordin
 
 - Windows 10 ou 11, Linux ou macOS. L'application a été utilisée sous Windows 11. Le script pour Linux et macOS a seulement été essayé dans un environnement Linux.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker avec Compose sous Linux), environ 5 Go de disque libre, et 8 Go de mémoire au minimum.
-- Pour l'IA : [Ollama](https://ollama.com/download), 6 Go de disque de plus, et de préférence une carte graphique avec 8 Go de mémoire. Sans carte graphique, l'IA marche mais elle est lente. Sans Ollama, tout le reste fonctionne.
+- Pour l’IA : [Ollama](https://ollama.com/download), 4 à 10 Go de disque de plus selon le modèle, et de préférence une carte graphique. Sans carte graphique, l’IA marche mais elle est lente. Sans Ollama, le reste fonctionne.
 
 **1. Récupère le projet**
 
@@ -67,16 +67,20 @@ Sans Git : bouton vert « Code », puis « Download ZIP », et décompresse le d
 
 Le premier lancement télécharge et construit tout, ce qui peut prendre une dizaine de minutes. Le mot de passe de la base est tiré au hasard et reste dans le fichier `.env`, sur ton ordinateur.
 
-**3. Ouvre <http://localhost:8090>** et crée ton compte.
+**3. Choisis ton modèle d'IA**
 
-**4. Ajoute l'IA locale**
+Au premier lancement, StudyHub te demande quel modèle télécharger. Rien n'est téléchargé sans ta réponse.
 
-```bash
-ollama pull qwen3:8b
-ollama pull qwen3-embedding:0.6b
-```
+| Choix | Téléchargement | Carte graphique | Pour qui |
+|---|---|---|---|
+| `qwen3.5:4b` | 3,3 Go | 6 Go | Le plus léger, à prendre aussi sans carte graphique. Moins juste dans nos essais |
+| `qwen3:8b` | 5,2 Go | 8 Go | **Conseillé.** Le plus essayé avec StudyHub |
+| `qwen3:14b` | 9,3 Go | 12 Go ou plus (estimation) | Pas essayé avec StudyHub |
+| Aucun | | | Tout marche, sauf ce que l'IA rédige ou cherche |
 
-Le premier modèle rédige, le second cherche dans tes documents. Dans StudyHub, **Paramètres > Modèles d'IA** montre s'ils sont trouvés et mesure leur vitesse. Sous Linux, Ollama n'écoute que sur `127.0.0.1` par défaut et Docker ne peut pas le joindre : voir [le guide](docs/guide.md#ollama-sous-linux).
+Avec un modèle, StudyHub télécharge aussi `qwen3-embedding:0.6b` (0,6 Go), qui cherche dans tes documents. Pour changer d'avis plus tard : `Modeles.cmd`, ou `sh modeles.sh`. Sous Linux, Ollama demande [un réglage de plus](docs/guide.md#ollama-sous-linux) pour que StudyHub puisse le joindre.
+
+**4. Ouvre <http://localhost:8090>** et crée ton compte. **Paramètres > Modèles d'IA** montre les modèles trouvés et mesure leur vitesse.
 
 **5. Fais travailler l'IA sur tes documents**
 

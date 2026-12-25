@@ -20,6 +20,8 @@ if (-not (Test-Path .env)) {
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     $password = -join ($bytes | ForEach-Object { $_.ToString('x2') })
     [IO.File]::WriteAllText("$PWD\.env", "STUDYHUB_DB_PASSWORD=$password`nSTUDYHUB_PORT=8090`n")
+    # Un téléchargement raté n'empêche pas de démarrer.
+    & "$PSScriptRoot\modeles.ps1"
 }
 
 Write-Host "Démarrage de StudyHub. Le premier lancement télécharge les composants et peut prendre plusieurs minutes."

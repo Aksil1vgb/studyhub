@@ -1,6 +1,6 @@
 /**
  * Fait rédiger synthèses, cartes et questions par le vrai modèle par défaut. Seulement sur une instance vide, jamais sur la tienne :
- * voir README.md. Usage : node reviser.mjs [adresse] [dossier de PDF]
+ * voir docs/guide.md. Usage : node reviser.mjs [adresse] [dossier de PDF]
  *
  * Sans dossier, lit les cours inventés. L'écran ne montre que des nombres : le contenu, tiré de vrais cours, va
  * seulement dans `resultats-reviser.md`, à relire sur cet ordinateur.

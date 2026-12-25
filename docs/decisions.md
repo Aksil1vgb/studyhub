@@ -1,6 +1,6 @@
 # Décisions techniques
 
-Conception validée par Aksil le 23 décembre 2026, avant la première ligne de code.
+Conception validée par Accyl le 23 décembre 2026, avant la première ligne de code.
 
 ## Livraison 1
 
@@ -264,3 +264,13 @@ Conception validée par Aksil le 23 décembre 2026, avant la première ligne de 
 |---|---|
 | Un écran qui ne se charge plus propose de recharger la page, avec le menu toujours visible | Une mise à jour remplace les fichiers de l'interface. Un onglet déjà ouvert demandait un fichier disparu, et affichait une erreur brute |
 | Pas de rechargement automatique | Un brouillon en cours de saisie serait perdu, et une vraie panne rechargerait la page sans fin |
+
+## Choix du modèle à l'installation
+
+| Choix | Raison |
+|---|---|
+| Une question au premier lancement, avant la construction, puis `Modeles.cmd` ou `modeles.sh` | On répond, puis on laisse l'ordinateur travailler. Les lancements suivants ne demandent rien |
+| Aucune réponse par défaut, et « aucun modèle » est possible | Plusieurs gigaoctets ne se téléchargent pas sans accord |
+| Trois modèles seulement | Mémoire mesurée avec un contexte de 8192 : 3,4 Go pour `qwen3.5:4b`, 6,2 Go pour `qwen3:8b`. Celle de `qwen3:14b` est estimée, et il n'a pas été essayé |
+| `qwen3.5:4b` conseillé sous 7,5 Go de mémoire graphique, `qwen3:8b` sinon | Seules les cartes NVIDIA sont reconnues. Pour les autres, la mémoire nécessaire est écrite à côté de chaque modèle |
+| Le choix se fait dans le script, pas dans l'application | Ollama est hors de Docker, et StudyHub ne télécharge jamais un modèle tout seul |

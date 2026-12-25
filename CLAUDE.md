@@ -3,7 +3,7 @@
 Application web locale de révision. Backend Spring Boot (`backend/`), interface React (`frontend/`), parcours Playwright (`e2e/`).
 
 - Avant de modifier le code, charge le skill du domaine (`docs/skills.md`) et lis `docs/decisions.md`.
-- Livraison par livraison : Aksil valide chaque rendu avant la suivante.
+- Livraison par livraison : Accyl valide chaque rendu avant la suivante.
 - Textes de l'interface, commentaires et messages d'erreur en français, tutoiement. Noms de code en anglais.
 - Aucune matière ni aucun cours dans le code ou les migrations.
 - Aucune entrée de menu, aucun bouton ni aucun chiffre pour une fonctionnalité qui n'existe pas encore.
