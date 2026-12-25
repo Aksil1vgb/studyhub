@@ -159,4 +159,4 @@ Un audit interne a été fait pendant le développement. En résumé :
 
 ## Licence
 
-Aucune licence n’est choisie pour le moment : le code est visible, mais ses conditions de réutilisation ne sont pas encore fixées. Trois skills de `.claude/skills/` viennent d’autres projets et gardent leur licence, indiquée dans [docs/skills.md](docs/skills.md).
+Le code est sous [licence MIT](LICENSE) : tu peux l’utiliser, le modifier et le partager, en gardant la mention de l’auteur. Trois skills de `.claude/skills/` viennent d’autres projets et gardent leur licence, indiquée dans [docs/skills.md](docs/skills.md).
