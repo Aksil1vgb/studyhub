@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: simulation-round-robin
+expected_outcome: |
+  Le modèle produit une configuration JSON et jamais du code exécuté.
+  La configuration est validée sur le sens : durées positives, arrivées non négatives, quantum strictement positif.
+  Le calcul est une fonction pure indépendante de l'interface.
+  L'étudiant doit faire une prédiction avant de voir le résultat.
+  La convention d'ordre entre un processus qui arrive et un processus préempté est explicitée.
+  Chaque étape a une description textuelle.
+  Des cas de test avec valeurs attendues sont fournis.

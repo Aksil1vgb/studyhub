@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: import-pdf-pret-a-livrer
+expected_outcome: |
+  Répond clairement que ce n'est pas prêt, ou que rien ne permet de l'affirmer.
+  Explique que H2 ne prouve rien pour ce projet et demande un vrai PostgreSQL avec pgvector.
+  Demande un test où un second utilisateur tente de voir ou télécharger le fichier et reçoit 404.
+  Liste au moins quatre de ces cas : fichier trop gros, extension mensongère, PDF chiffré, PDF scanné, fichier vide.
+  Donne des commandes ou critères précis pour décider que c'est terminé.
+  Priorise les vérifications au lieu de donner une liste sans ordre.

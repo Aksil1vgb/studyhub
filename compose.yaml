@@ -1,0 +1,60 @@
+name: studyhub
+
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    restart: unless-stopped
+    # Compiler une requête prend ici plus de temps que l'exécuter : la base est petite.
+    command: ["postgres", "-c", "jit=off"]
+    environment:
+      POSTGRES_DB: studyhub
+      POSTGRES_USER: studyhub
+      POSTGRES_PASSWORD: ${STUDYHUB_DB_PASSWORD:?Lance Demarrer.cmd, qui crée le fichier .env}
+    volumes:
+      - donnees:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyhub -d studyhub -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      STUDYHUB_DB_URL: jdbc:postgresql://db:5432/studyhub
+      STUDYHUB_DB_PASSWORD: ${STUDYHUB_DB_PASSWORD}
+      STUDYHUB_FILES_DIR: /data/fichiers
+      # Ollama est installé sur Windows, hors de Docker, pour utiliser la carte graphique.
+      STUDYHUB_OLLAMA_URL: ${STUDYHUB_OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      # Déjà connu de Docker Desktop. Nécessaire ailleurs, par exemple sous Linux.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - fichiers:/data/fichiers
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q UP <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    # 512 Mo pour Java, le reste pour LibreOffice et la lecture des pages scannées.
+    mem_limit: 2g
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Accessible depuis cet ordinateur seulement, pas depuis le réseau.
+    ports:
+      - "127.0.0.1:${STUDYHUB_PORT:-8090}:8080"
+    mem_limit: 128m
+
+volumes:
+  donnees:
+  fichiers:

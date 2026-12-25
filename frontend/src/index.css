@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/*
+ * Identité : un cahier. Encre bleue, papier blanc froid et, sur la page d'une matière,
+ * la ligne de marge rouge qui sépare les chapitres (dans la marge) des cours.
+ */
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --panel: #f2f5fb;
+  --hover: #e6ecf7;
+  --ink: #17213a;
+  --soft: #55617c;
+  --line: #d5ddeb;
+  --field: #8290ad;
+  --primary: #2743a6;
+  --on-primary: #ffffff;
+  --margin: #e0567a;
+  --danger: #b3223f;
+  --success: #1c6b43;
+
+  --bleu: #2f6fd6;
+  --indigo: #4b4fcf;
+  --violet: #8a45c4;
+  --rose: #cc3f86;
+  --rouge: #cf3b3b;
+  --orange: #c9611a;
+  --jaune: #a87a00;
+  --vert: #2c8a4b;
+  --turquoise: #138488;
+  --gris: #66728c;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #151c2d;
+  --panel: #1b2438;
+  --hover: #26314a;
+  --ink: #e8ecf6;
+  --soft: #a5b0c9;
+  --line: #303c57;
+  --field: #7484a6;
+  --primary: #a8b9ff;
+  --on-primary: #151c2d;
+  --margin: #d9607f;
+  --danger: #ff93a6;
+  --success: #86d6a8;
+
+  --bleu: #7eacf5;
+  --indigo: #9fa2ff;
+  --violet: #cb9af0;
+  --rose: #f290bf;
+  --rouge: #f58f8f;
+  --orange: #f0a36c;
+  --jaune: #dfb84a;
+  --vert: #7ccb95;
+  --turquoise: #67c9cc;
+  --gris: #a3aec6;
+}
+
+@theme inline {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-hover: var(--hover);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-margin: var(--margin);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+  button:not(:disabled),
+  [role='menuitem'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(12 18 34 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .markdown {
+    @apply leading-relaxed wrap-anywhere;
+  }
+  .markdown > * + * {
+    @apply mt-4;
+  }
+  .markdown :is(h1, h2, h3, h4) {
+    @apply leading-snug font-semibold;
+  }
+  .markdown > * + :is(h1, h2, h3, h4) {
+    @apply mt-7;
+  }
+  .markdown h1 {
+    @apply text-2xl;
+  }
+  .markdown h2 {
+    @apply text-xl;
+  }
+  .markdown h3 {
+    @apply text-lg;
+  }
+  .markdown ul {
+    @apply list-disc pl-6;
+  }
+  .markdown ol {
+    @apply list-decimal pl-6;
+  }
+  .markdown .contains-task-list {
+    @apply list-none pl-1;
+  }
+  .markdown a {
+    @apply text-primary underline underline-offset-4;
+  }
+  .markdown blockquote {
+    @apply border-l-2 border-line pl-4 text-soft;
+  }
+  .markdown code {
+    @apply rounded bg-panel px-1 font-mono text-[0.9em];
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-md bg-panel p-3;
+  }
+  .markdown pre code {
+    @apply p-0;
+  }
+  .markdown table {
+    @apply block overflow-x-auto;
+  }
+  .markdown :is(th, td) {
+    @apply border border-line px-3 py-1.5 text-left;
+  }
+}

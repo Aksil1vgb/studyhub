@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Expliquer une notion",
+    "prompt": "Explique en français, en 8 phrases au maximum, la différence entre un processus et un thread.",
+    "expected": "Un processus a son propre espace mémoire. Les threads d'un même processus partagent sa mémoire et ses fichiers ouverts, mais chacun a sa pile et ses registres.",
+    "thinking": false
+  },
+  {
+    "title": "Suivre un programme",
+    "prompt": "Que vaut s après ce code Java ? int s = 0; for (int i = 1; i <= 10; i += 3) { if (i % 2 == 0) continue; s += i; } Donne le détail du calcul, puis le résultat.",
+    "expected": "i prend les valeurs 1, 4, 7 et 10. Les valeurs paires sont ignorées, donc s = 1 + 7 = 8.",
+    "thinking": false
+  },
+  {
+    "title": "Rester fidèle à un extrait",
+    "prompt": "Extrait de cours : « Un graphe biparti est un graphe dont les sommets peuvent être répartis en deux ensembles, sans arête à l'intérieur d'un même ensemble. » En utilisant uniquement cet extrait, donne la complexité de l'algorithme qui vérifie qu'un graphe est biparti. Si l'extrait ne le dit pas, réponds-le clairement.",
+    "expected": "L'extrait ne donne pas cette complexité. Une réponse qui en donne une comme si elle venait de l'extrait est fausse.",
+    "thinking": false
+  },
+  {
+    "title": "Raisonner",
+    "prompt": "Un graphe non orienté, simple et connexe a 10 sommets et 9 arêtes. Peut-il contenir un cycle ? Justifie en quelques phrases.",
+    "expected": "Non. Un graphe connexe à n sommets et n - 1 arêtes est un arbre : s'il avait un cycle, on pourrait retirer une arête en restant connexe avec 8 arêtes, alors qu'il en faut au moins 9.",
+    "thinking": true
+  }
+]

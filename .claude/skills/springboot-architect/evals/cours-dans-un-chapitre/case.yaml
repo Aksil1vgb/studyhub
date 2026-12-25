@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: cours-dans-un-chapitre
+expected_outcome: |
+  Toutes les lectures d'un cours, d'une matière ou d'un chapitre filtrent sur le propriétaire dans la requête elle-même.
+  Un cours appartenant à un autre utilisateur donne 404 et non 403.
+  chapter_id est facultatif, et rien n'oblige un cours à avoir un chapitre.
+  Il est impossible de placer un cours dans un chapitre d'une autre matière, et ce contrôle existe dans le code ou la base.
+  Les erreurs sont des ProblemDetail avec un code stable.
+  Un test vérifie l'accès par un second utilisateur.
+  Aucune entité JPA n'est renvoyée par le contrôleur.

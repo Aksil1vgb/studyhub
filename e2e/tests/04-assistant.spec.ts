@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import { shot, signIn, watchProblems } from './outils/outils'
+
+test('discute avec un modèle local, puis compare les modèles', async ({ page }) => {
+  const problems = watchProblems(page)
+  await signIn(page)
+  const nav = page.getByRole('navigation', { name: 'Navigation principale' })
+  const send = page.getByRole('button', { name: 'Envoyer' })
+  const question = page.getByLabel('Ta question')
+
+  await test.step('préparer un cours', async () => {
+    await nav.getByRole('link', { name: 'Mes matières' }).click()
+    await page.getByRole('button', { name: 'Nouvelle matière' }).click()
+    await page.getByLabel('Nom', { exact: true }).fill('Systèmes')
+    await page.getByRole('button', { name: 'Créer la matière' }).click()
+    await page.getByRole('button', { name: 'Ajouter un cours', exact: true }).click()
+    await page.getByRole('dialog').getByLabel('Titre').fill('Processus et threads')
+    await page.getByRole('dialog').getByRole('button', { name: 'Créer le cours' }).click()
+    await page.getByRole('link', { name: 'Processus et threads' }).click()
+  })
+
+  await test.step('poser une question sur ce cours', async () => {
+    await page.getByRole('link', { name: 'Poser une question sur ce cours' }).click()
+    await expect(page.getByLabel('Cours ou matière').locator('option:checked')).toHaveText('Processus et threads')
+    await expect(page.getByLabel('Modèle', { exact: true })).toHaveValue('qwen3:8b')
+    await shot(page, '40-assistant-vide')
+    await page.getByRole('checkbox', { name: 'Réfléchir avant' }).check()
+    await question.fill('Quelle est la différence entre un processus et un thread ?')
+    await question.press('Enter')
+    await expect(page.getByText('Le modèle réfléchit…')).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'partagée' })).toBeVisible()
+    await expect(page.getByText(/qwen3:8b, sur ton ordinateur/)).toBeVisible()
+    await expect(page).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/)
+    await shot(page, '41-assistant-reponse')
+  })
+
+  await test.step('arrêter une réponse, puis la retrouver', async () => {
+    await question.fill('Donne une réponse longue')
+    await send.click()
+    await expect(page.getByText(/encore encore/)).toBeVisible()
+    await page.getByRole('button', { name: 'Arrêter' }).click()
+    await expect(page.getByText(/Réponse interrompue/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByText(/Réponse interrompue/)).toBeVisible()
+  })
+
+  await test.step('quitter la page garde le début de la réponse', async () => {
+    await page.getByRole('link', { name: 'Nouvelle conversation' }).click()
+    await question.fill('Une autre réponse longue')
+    await send.click()
+    await expect(page.getByText(/encore encore/)).toBeVisible()
+    await nav.getByRole('link', { name: 'Tableau de bord' }).click()
+    await page.waitForTimeout(1000)
+    await nav.getByRole('link', { name: 'Assistant IA' }).click()
+    await page.getByRole('link', { name: 'Une autre réponse longue' }).click()
+    await expect(page.getByText(/Réponse interrompue/)).toBeVisible()
+  })
+
+  await test.step('renommer et supprimer une conversation', async () => {
+    await page.getByRole('button', { name: 'Actions sur la conversation' }).click()
+    await page.getByRole('menuitem', { name: 'Renommer' }).click()
+    await page.getByLabel('Titre').fill('Brouillon')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(page.getByRole('heading', { name: 'Brouillon' })).toBeVisible()
+    await page.getByRole('button', { name: 'Actions sur la conversation' }).click()
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click()
+    await expect(page.getByRole('link', { name: 'Brouillon' })).toBeHidden()
+  })
+
+  await test.step('comparer les modèles', async () => {
+    await nav.getByRole('link', { name: 'Paramètres' }).click()
+    await page.getByRole('link', { name: 'Choisir et comparer les modèles' }).click()
+    await expect(page.getByText('Pas encore mesuré')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Comparer tous les modèles' }).click()
+    await expect(page.getByText(/Mesure de/)).toBeVisible()
+    await expect(page.getByText('40 jetons/s')).toHaveCount(2, { timeout: 30_000 })
+    await page.getByRole('radio', { name: /petit:1b/ }).click()
+    await expect(page.getByRole('radio', { name: /petit:1b/ })).toBeChecked()
+    await expect(page.getByText('(par défaut)')).toBeVisible()
+    await page.getByText('Expliquer une notion').click()
+    await shot(page, '42-modeles')
+  })
+
+  await test.step('thème sombre et petit écran', async () => {
+    await nav.getByRole('link', { name: 'Assistant IA' }).click()
+    await expect(page.getByLabel('Modèle', { exact: true })).toHaveValue('petit:1b')
+    await page.getByRole('link', { name: 'Quelle est la différence' }).click()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await shot(page, '43-assistant-sombre')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.getByRole('button', { name: /Historique/ }).click()
+    // L'historique est avant la conversation, pas tout en bas.
+    const list = await page.getByRole('navigation', { name: 'Conversations' }).boundingBox()
+    const field = await question.boundingBox()
+    expect(list!.y).toBeLessThan(field!.y)
+    await shot(page, '44-assistant-mobile')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.goto('/parametres/modeles')
+    await expect(page.getByRole('heading', { name: 'Modèles d’IA' })).toBeVisible()
+    await shot(page, '45-modeles-mobile')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+
+  expect(problems).toEqual([])
+})

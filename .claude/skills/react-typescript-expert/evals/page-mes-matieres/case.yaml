@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: page-mes-matieres
+expected_outcome: |
+  Les données du serveur passent par TanStack Query et ne sont pas chargées par un useEffect.
+  Les états chargement, erreur, vide et contenu sont tous traités.
+  Le jeton CSRF XSRF-TOKEN est envoyé dans l'en-tête X-XSRF-TOKEN à la création.
+  Aucune couleur en dur et aucune classe de palette Tailwind (par exemple bg-blue-600 ou text-gray-500), seulement des variables de thème.
+  Le message d'erreur dépend d'un code et non du texte du serveur.
+  Un test de composant est fourni.

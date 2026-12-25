@@ -1,0 +1,5 @@
+package fr.studyhub.ai;
+
+public enum AiTask {
+    CHAT, BENCHMARK, DETECTION, SUMMARY, FLASHCARDS, QUIZ, EXERCISES, VISUALS, SORTING
+}

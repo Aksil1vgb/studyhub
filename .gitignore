@@ -1,0 +1,16 @@
+.env
+target/
+node_modules/
+dist/
+test-results/
+playwright-report/
+.idea/
+.vscode/
+tools/verify-skills/build/
+frontend/public/pdfjs/
+resultats*
+/import/
+# Sauvegardes et archives personnelles : elles contiennent de vrais cours.
+/livraisons/
+/sauvegardes/
+*.dump

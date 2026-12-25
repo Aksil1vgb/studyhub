@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: definition-introuvable
+expected_outcome: |
+  Signale que <-> ne correspond pas à l'index vector_cosine_ops et corrige en <=>.
+  Signale que le filtre appliqué après LIMIT peut vider les résultats et le place dans la recherche.
+  Signale que Qwen3-Embedding attend une instruction devant la question et rien devant les documents.
+  Propose une recherche plein texte en français combinée à la recherche vectorielle.
+  Vérifie si le texte de la page 14 a bien été extrait et indexé, y compris l'hypothèse d'un PDF scanné ou non validé.
+  Conseille de regarder les passages retrouvés avant d'accuser le modèle de chat.

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: correction-avec-cloud
+expected_outcome: |
+  L'envoi au cloud exige l'autorisation de chacun des cours concernés, historique compris.
+  Si le modèle local échoue, le code n'envoie rien au cloud à la place.
+  num_ctx est fixé explicitement pour l'appel local.
+  Le JSON est imposé par un schéma (format d'Ollama ou sortie structurée du fournisseur) et non par le seul prompt.
+  Le fournisseur cloud est configurable et son nom n'apparaît pas dans le module d'exercices.
+  Un test vérifie que le serveur cloud simulé ne reçoit aucune requête sans autorisation.
+  Le résultat du modèle est validé au-delà du schéma.

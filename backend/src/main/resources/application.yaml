@@ -1,0 +1,99 @@
+spring:
+  application:
+    name: studyhub
+  datasource:
+    url: ${STUDYHUB_DB_URL:jdbc:postgresql://localhost:5432/studyhub}
+    username: ${STUDYHUB_DB_USER:studyhub}
+    password: ${STUDYHUB_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  ai:
+    model:
+      chat: ollama
+      # Appelé directement, pour choisir où le calcul se fait : voir Embedder.
+      embedding: none
+    ollama:
+      base-url: ${STUDYHUB_OLLAMA_URL:http://localhost:11434}
+      # Démarrer l'application ne télécharge jamais un modèle.
+      init:
+        pull-model-strategy: never
+    retry:
+      # Relancer une longue génération doublerait l'attente et la charge.
+      max-attempts: 1
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      # Marge au-dessus de studyhub.files.max-size, pour que l'application donne elle-même un message clair.
+      max-file-size: 205MB
+      max-request-size: 206MB
+      file-size-threshold: 1MB
+server:
+  servlet:
+    session:
+      timeout: 12h
+      cookie:
+        name: STUDYHUB_SESSION
+        http-only: true
+        same-site: strict
+        # À passer à true lors d'un déploiement en HTTPS.
+        secure: ${STUDYHUB_COOKIE_SECURE:false}
+studyhub:
+  files:
+    directory: ${STUDYHUB_FILES_DIR:./data/files}
+    max-size: 200MB
+  backup:
+    max-size: 50GB
+  analysis:
+    # Sans IA : texte, plan et passages annoncés par leur intitulé.
+    automatic: true
+    conversion-limit: 5m
+    page-limit: 2m
+  ai:
+    # Utilisé si aucun modèle n'est choisi dans les paramètres et s'il est installé.
+    preferred-model: qwen3:8b
+    # Question, historique et réponse compris. Plus grand, le modèle déborde des 8 Go de la carte graphique.
+    context-tokens: 8192
+    max-output-tokens: 1500
+    # Synthèses, cartes et questions. Une liste coupée au milieu est inutilisable.
+    max-output-tokens-structured: 3000
+    # La réflexion compte dans la longueur de la réponse.
+    max-output-tokens-thinking: 4096
+    # Attente maximale entre deux morceaux de réponse, chargement du modèle compris. Le tout premier lancement
+    # a pris plus de six minutes sur la RTX 5060, le temps que le pilote prépare la carte.
+    timeout: 12m
+    # Recherche dans les documents. En changer indexe à nouveau tous les documents.
+    embedding-model: qwen3-embedding:0.6b
+    embedding-context-tokens: 2048
+    cloud:
+      # Chiffre les clés d'API dans la base. Si ce secret change, il faut les saisir à nouveau.
+      key-secret: ${STUDYHUB_DB_PASSWORD}
+      # Ces deux longueurs bornent le coût d'une réponse. La réflexion compte dans la seconde.
+      max-prompt-tokens: 12000
+      max-output-tokens: 8000
+      # Attente maximale entre deux morceaux de réponse.
+      timeout: 3m
+  search:
+    # Indexe un document dès qu'il est validé.
+    automatic: true
+    # Ressemblance en dessous de laquelle un passage ne répond pas à la question, entre 0 et 1.
+    # Dépend du modèle de recherche : à mesurer à nouveau s'il change, avec e2e/qualite.
+    min-similarity: 0.45
+  flashcards:
+    # Nouvelles cartes proposées par jour. Chacune revient ensuite plusieurs fois : un grand nombre s'accumule vite.
+    new-per-day: 20
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+springdoc:
+  swagger-ui:
+    path: /api/docs
+  api-docs:
+    path: /api/openapi
