@@ -300,3 +300,15 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Le modèle recopie le code ou les données dans un champ à part, ajouté à l'énoncé entre deux lignes ``` | Rien ne lui demandait ce code : « Dans le code suivant » s'enregistrait seul. Dans l'énoncé, il suit la question partout, sans changer la base ni les sauvegardes |
 | Une question qui annonce un code, un tableau ou une figure sans l'écrire est refusée par une règle, avant la vérification | La vérification relit les pages : elle voyait le code que la personne ne voit pas, et trouvait donc la réponse |
 | Le code est affiché tel quel, jamais exécuté | Même règle que pour tout texte d'un modèle |
+
+## Version 1.4.0 : préparer les QCM de plusieurs cours
+
+| Choix | Raison |
+|---|---|
+| La file est dans la base (`quiz_preparation`), et un seul fil la suit | Une nuit entière doit survivre à un redémarrage. Un seul modèle tient sur la carte graphique |
+| Le cours interrompu par un redémarrage est relu depuis le début | Ses questions déjà vérifiées restent, et le modèle les reçoit pour ne pas les répéter. Reprendre à une page près demanderait de retenir le découpage |
+| Un cours en échec est essayé trois fois, puis sauté | Personne ne regarde : un seul cours ne doit pas perdre la nuit |
+| Ollama arrêté fait attendre la file, sans compter d'essai | Tous les cours échoueraient l'un après l'autre en quelques secondes |
+| Les cours qui ont déjà des questions ne sont pas cochés | Le premier besoin est de couvrir toute la matière |
+| Documents de cours validés seulement, ou à défaut tous les documents validés | Même choix que la fenêtre d'un seul cours |
+| La file n'est pas dans les sauvegardes | Restaurer une sauvegarde ne doit pas lancer des heures de calcul |

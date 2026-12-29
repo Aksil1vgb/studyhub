@@ -10,6 +10,7 @@ import { dragAnnouncements, dragInstructions, useDragSensors } from '../../lib/d
 import { errorMessage } from '../../lib/api'
 import { count } from '../../lib/format'
 import type { Subject } from '../../lib/types'
+import { PreparationStatus } from '../quiz/PreparationStatus'
 import { colorValue, SubjectIcon } from './appearance'
 import { SubjectActions } from './SubjectActions'
 import { SubjectDialog } from './SubjectDialog'
@@ -43,6 +44,7 @@ export function SubjectsPage() {
         </>
       }
     >
+      {!archived && <PreparationStatus />}
       {subjects.isPending ? (
         <Loading />
       ) : subjects.isError ? (

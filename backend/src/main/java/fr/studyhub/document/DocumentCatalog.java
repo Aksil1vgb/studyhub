@@ -23,6 +23,9 @@ public class DocumentCatalog {
     public record StoredFile(UUID versionId, String originalName, DocumentFormat format) {
     }
 
+    public record Current(UUID courseId, String title, UUID versionId) {
+    }
+
     private final DocumentRepository documents;
     private final DocumentVersionRepository versions;
     private final ReadingLog readings;
@@ -73,6 +76,13 @@ public class DocumentCatalog {
         return new StoredFile(version.getId(), version.getOriginalName(), version.getFormat());
     }
 
+    /** Hors de toute requête : le propriétaire est donné. */
+    @Transactional(readOnly = true)
+    public Current current(UUID ownerId, UUID id) {
+        Document document = find(ownerId, id);
+        return new Current(document.getCourseId(), document.getTitle(), currentVersions(ownerId, List.of(id)).get(id).getId());
+    }
+
     /** Titres des cours qui contiennent déjà ce fichier, à l'octet près. */
     @Transactional(readOnly = true)
     public List<String> coursesWith(String sha256) {
@@ -115,22 +125,26 @@ public class DocumentCatalog {
     }
 
     private Document find(UUID id) {
-        return documents.findByIdAndOwnerId(id, currentUser.id())
+        return find(currentUser.id(), id);
+    }
+
+    private Document find(UUID ownerId, UUID id) {
+        return documents.findByIdAndOwnerId(id, ownerId)
                 .orElseThrow(() -> new NotFoundException("Ce document n'existe pas ou a été supprimé."));
     }
 
     private DocumentVersion currentVersion(UUID documentId) {
-        return currentVersions(List.of(documentId)).get(documentId);
+        return currentVersions(currentUser.id(), List.of(documentId)).get(documentId);
     }
 
-    private Map<UUID, DocumentVersion> currentVersions(Collection<UUID> documentIds) {
-        return versions.findByOwnerIdAndDocumentIdInOrderByNumber(currentUser.id(), documentIds).stream()
+    private Map<UUID, DocumentVersion> currentVersions(UUID ownerId, Collection<UUID> documentIds) {
+        return versions.findByOwnerIdAndDocumentIdInOrderByNumber(ownerId, documentIds).stream()
                 .collect(Collectors.toMap(DocumentVersion::getDocumentId, Function.identity(), (older, newer) -> newer));
     }
 
     private List<DocumentView> views(List<Document> list) {
         List<UUID> ids = list.stream().map(Document::getId).toList();
-        Map<UUID, DocumentVersion> files = currentVersions(ids);
+        Map<UUID, DocumentVersion> files = currentVersions(currentUser.id(), ids);
         Map<UUID, ReadingLog.Reading> read = readings.of(currentUser.id(), ids);
         return list.stream().map(d -> view(d, files.get(d.getId()), read.get(d.getId()))).toList();
     }

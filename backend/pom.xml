@@ -9,7 +9,7 @@
   </parent>
   <groupId>fr.studyhub</groupId>
   <artifactId>studyhub-backend</artifactId>
-  <version>1.3.3</version>
+  <version>1.4.0</version>
   <name>StudyHub</name>
   <description>Backend de StudyHub, plateforme personnelle de révision</description>
   <properties>

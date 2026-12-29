@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import fr.studyhub.document.DocumentFormat;
+import fr.studyhub.document.DocumentRole;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -21,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 class AnalysisStore {
 
     record Job(UUID versionId, UUID ownerId, DocumentFormat format, UUID runId, int attempts) {
+    }
+
+    /** @param pages pages qui contiennent du texte */
+    record Validated(UUID documentId, UUID courseId, DocumentRole role, int pages) {
     }
 
     private static final String VIEW = """
@@ -40,6 +45,21 @@ class AnalysisStore {
 
     AnalysisStore(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** Documents validés qui contiennent du texte, du plus ancien au plus récent. */
+    @Transactional(readOnly = true)
+    List<Validated> validated(UUID ownerId) {
+        return jdbc.sql("""
+                select d.id, d.course_id, d.role, p.pages
+                from document d
+                join lateral (select id from document_version where document_id = d.id order by number desc limit 1) v on true
+                join document_analysis a on a.version_id = v.id and a.state = 'VALIDATED'
+                join lateral (select count(*)::int as pages from document_page where version_id = v.id and btrim(content) <> '') p
+                    on p.pages > 0
+                where d.owner_id = ? order by d.created_at, d.id
+                """).param(ownerId).query((row, index) -> new Validated(row.getObject("id", UUID.class),
+                row.getObject("course_id", UUID.class), DocumentRole.valueOf(row.getString("role")), row.getInt("pages"))).list();
     }
 
     // --- Analyse en arrière-plan

@@ -53,7 +53,8 @@ import org.testcontainers.utility.DockerImageName;
 import tools.jackson.databind.json.JsonMapper;
 
 /** QCM : rédaction vérifiée, séries, correction et historique, avec un faux Ollama. */
-@SpringBootTest(properties = {"STUDYHUB_DB_PASSWORD=inutilise", "studyhub.files.directory=target/test-qcm"})
+@SpringBootTest(properties = {"STUDYHUB_DB_PASSWORD=inutilise", "studyhub.files.directory=target/test-qcm",
+        "studyhub.quiz.retry-delay=300ms"})
 @AutoConfigureMockMvc
 @Testcontainers
 class QuizTest {
@@ -180,6 +181,85 @@ class QuizTest {
         course = course("Graphes");
         startWriting(document).andExpect(status().isConflict());
         course = other;
+    }
+
+    // --- Plusieurs cours à la suite
+
+    @Test
+    void preparePlusieursCoursEtSauteCeluiQuiEchoue() throws Exception {
+        propose(proposed("Que donne le tourniquet ?", CITATION, "un quantum", "une page", "un tube"));
+        for (String letter : List.of("A", "B", "C")) {
+            stream(FREE, "$.messages[1].content", letter + "\\. un quantum", "RÉPONSE : " + letter);
+        }
+        String first = course;
+        validated("un.pdf");
+        String broken = course = course("En échec");
+        validated("deux.pdf", TEXT + "Panne volontaire du modèle.\n");
+        String last = course = course("Dernier");
+        validated("trois.pdf");
+        String empty = course("Sans document");
+        ollama.stubFor(WireMock.post("/api/chat").withRequestBody(WireMock.containing("Panne volontaire"))
+                .atPriority(1).willReturn(aResponse().withStatus(500)));
+
+        send(get("/api/subjects/" + subject + "/quiz/preparation"), "").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].pages").value(1)).andExpect(jsonPath("$[0].questions").value(0))
+                .andExpect(jsonPath("$[3].pages").value(0));
+        prepare(first, empty).andExpect(status().isConflict());
+        prepare().andExpect(status().isBadRequest());
+        prepare(first, broken, last).andExpect(status().isAccepted());
+        awaitPreparation("DONE", "FAILED", "DONE");
+        preparation().andExpect(jsonPath("$[0].found").value(1)).andExpect(jsonPath("$[1].found").value(0))
+                .andExpect(jsonPath("$[1].message").isNotEmpty()).andExpect(jsonPath("$[2].found").value(1));
+        // Trois essais, sans relire les autres cours.
+        ollama.verify(3, postRequestedFor(urlEqualTo("/api/chat")).withRequestBody(WireMock.containing("Panne volontaire")));
+
+        send(delete("/api/quiz/preparation"), "").andExpect(status().isNoContent());
+        preparation().andExpect(jsonPath("$.length()").value(0));
+        course = first;
+        overview().andExpect(jsonPath("$.questions.KNOWLEDGE").value(1));
+    }
+
+    @Test
+    void attendOllamaPuisReprend() throws Exception {
+        propose();
+        validated("un.pdf");
+        ollama.stubFor(WireMock.get("/api/tags").atPriority(1).willReturn(aResponse()
+                .withFault(com.github.tomakehurst.wiremock.http.Fault.CONNECTION_RESET_BY_PEER)));
+        prepare(course).andExpect(status().isAccepted());
+        Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> preparation()
+                .andExpect(jsonPath("$[0].state").value("WAITING")).andExpect(jsonPath("$[0].message").isNotEmpty()));
+        // Bien plus d'essais que pour un échec du modèle : l'attente ne compte pas.
+        Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+                ollama.verify(WireMock.moreThan(4), WireMock.getRequestedFor(urlEqualTo("/api/tags"))));
+        ollama.stubFor(WireMock.get("/api/tags").atPriority(1).willReturn(okJson(
+                "{\"models\":[{\"name\":\"qwen3:8b\",\"size\":5200,\"digest\":\"a\",\"details\":{}}]}")));
+        awaitPreparation("DONE");
+    }
+
+    @Test
+    void arreteLaPreparationEtReprendApresUnRedemarrage(@Autowired org.springframework.context.ApplicationContext context)
+            throws Exception {
+        ollama.stubFor(WireMock.post("/api/chat").willReturn(aResponse().withFixedDelay(60_000)));
+        String first = course;
+        validated("un.pdf");
+        String second = course = course("Second");
+        validated("deux.pdf");
+        prepare(first, second);
+        awaitReading();
+
+        // Un arrêt de l'application interrompt le modèle. Au démarrage, le même cours reprend, dans le même ordre.
+        var worker = context.getBean("preparationWorker", org.springframework.context.SmartLifecycle.class);
+        worker.stop();
+        preparation().andExpect(jsonPath("$[0].state").value("RUNNING"));
+        worker.start();
+        awaitReading();
+        preparation().andExpect(jsonPath("$[0].courseId").value(first)).andExpect(jsonPath("$[1].state").value("WAITING"));
+
+        send(delete("/api/quiz/preparation"), "").andExpect(status().isNoContent());
+        preparation().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("STOPPED"));
+        course = first;
+        Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+                overview().andExpect(jsonPath("$.writing.running").value(false)));
     }
 
     // --- Questions écrites à la main
@@ -331,9 +411,34 @@ class QuizTest {
                 "{\"title\":\"%s\",\"description\":\"\"}".formatted(title)));
     }
 
+    private ResultActions prepare(String... courses) throws Exception {
+        return send(post("/api/quiz/preparation"), JsonMapper.shared().writeValueAsString(Map.of("courseIds", courses)));
+    }
+
+    private ResultActions preparation() throws Exception {
+        return send(get("/api/quiz/preparation"), "").andExpect(status().isOk());
+    }
+
+    private void awaitPreparation(String... states) {
+        Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            for (int i = 0; i < states.length; i++) {
+                preparation().andExpect(jsonPath("$[%d].state".formatted(i)).value(states[i]));
+            }
+        });
+    }
+
+    private void awaitReading() {
+        Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> preparation()
+                .andExpect(jsonPath("$[0].state").value("RUNNING")).andExpect(jsonPath("$[0].total").value(1)));
+    }
+
     private String validated(String name) throws Exception {
+        return validated(name, TEXT);
+    }
+
+    private String validated(String name, String text) throws Exception {
         String id = id(mvc.perform(multipart("/api/courses/" + course + "/documents")
-                .file(new MockMultipartFile("file", name, "application/pdf", TestPdf.of(TEXT)))
+                .file(new MockMultipartFile("file", name, "application/pdf", TestPdf.of(text)))
                 .param("role", "COURS").session(session).with(csrf())));
         String url = "/api/documents/" + id + "/analysis";
         Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> send(get(url), "")

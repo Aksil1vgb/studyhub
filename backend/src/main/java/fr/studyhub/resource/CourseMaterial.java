@@ -60,7 +60,16 @@ public record CourseMaterial(List<Reading> readings) {
 
     /** Échoue si un document n'est pas dans ce cours, n'est pas validé ou n'a pas de texte. */
     public static CourseMaterial of(UUID courseId, List<UUID> documentIds, ValidatedText texts) {
-        List<Reading> readings = new LinkedHashSet<>(documentIds).stream().map(texts::of).peek(content -> {
+        return of(courseId, documentIds, texts::of);
+    }
+
+    /** Hors de toute requête. */
+    public static CourseMaterial of(UUID ownerId, UUID courseId, List<UUID> documentIds, ValidatedText texts) {
+        return of(courseId, documentIds, id -> texts.of(ownerId, id));
+    }
+
+    private static CourseMaterial of(UUID courseId, List<UUID> documentIds, Function<UUID, ValidatedText.Content> text) {
+        List<Reading> readings = new LinkedHashSet<>(documentIds).stream().map(text).peek(content -> {
             if (!content.courseId().equals(courseId)) {
                 throw new InvalidRequestException("« %s » n'est pas dans ce cours.".formatted(content.title()));
             }

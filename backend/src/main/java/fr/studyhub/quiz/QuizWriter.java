@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -124,13 +125,24 @@ class QuizWriter {
 
     /** Les questions s'ajoutent au fur et à mesure : un arrêt garde celles déjà vérifiées. */
     void start(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
-        jobs.start(new Key(courseId), material.pageCount(), run -> material.read(run,
-                reading -> verified(ownerId, courseId, reading, model, run),
-                (reading, drafts) -> {
-                    drafts.forEach(draft -> store.insert(ownerId, courseId, Origin.AI, draft.source(), draft.level(),
-                            draft.statement(), draft.choices()));
-                    return drafts.size();
-                }));
+        jobs.start(new Key(courseId), material.pageCount(), run -> read(ownerId, courseId, material, model, run));
+    }
+
+    /** Même rédaction, en attendant la fin. {@code wanted} est relu une fois l'arrêt possible, pour n'en perdre aucun. */
+    BackgroundJobs.State write(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model, BooleanSupplier wanted) {
+        return jobs.runNow(new Key(courseId), material.pageCount(), run -> {
+            if (wanted.getAsBoolean()) {
+                read(ownerId, courseId, material, model, run);
+            }
+        });
+    }
+
+    private void read(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model, BackgroundJobs.Run run) {
+        material.read(run, reading -> verified(ownerId, courseId, reading, model, run), (reading, drafts) -> {
+            drafts.forEach(draft -> store.insert(ownerId, courseId, Origin.AI, draft.source(), draft.level(),
+                    draft.statement(), draft.choices()));
+            return drafts.size();
+        });
     }
 
     /** Vide si une des deux réponses du modèle est inutilisable. */

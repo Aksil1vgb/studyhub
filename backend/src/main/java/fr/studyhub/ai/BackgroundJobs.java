@@ -66,27 +66,48 @@ public class BackgroundJobs {
 
     /** {@code key} désigne le travail et ce qu'il lit : un seul à la fois par clé. */
     public void start(Object key, int total, Consumer<Run> work) {
+        Run run = begin(key, total);
+        Thread.ofVirtual().name("lecture-" + key).start(() -> {
+            try {
+                execute(run, work);
+            } catch (AiException e) {
+                log.warn("Lecture par le modèle arrêtée", e);
+            } catch (RuntimeException e) {
+                log.error("Lecture par le modèle arrêtée", e);
+            }
+        });
+    }
+
+    /** Même travail dans le fil qui appelle, jusqu'à la fin. Une erreur est affichée comme d'habitude, puis transmise. */
+    public State runNow(Object key, int total, Consumer<Run> work) {
+        execute(begin(key, total), work);
+        return state(key);
+    }
+
+    private Run begin(Object key, int total) {
         Run run = new Run(key);
         if (running.putIfAbsent(key, run) != null) {
             throw new InvalidRequestException("Ce travail est déjà en cours.");
         }
         states.put(key, new State(true, 0, total, 0, 0, null));
-        Thread.ofVirtual().name("lecture-" + key).start(() -> {
-            String error = null;
-            try {
-                work.accept(run);
-            } catch (AiException e) {
-                log.warn("Lecture par le modèle arrêtée", e);
-                error = e.getMessage();
-            } catch (RuntimeException e) {
-                log.error("Lecture par le modèle arrêtée", e);
-                error = "Une erreur interne a arrêté le travail.";
-            } finally {
-                String message = error;
-                states.computeIfPresent(key, (k, s) ->
-                        new State(false, s.done(), s.total(), s.found(), s.skipped(), message));
-                running.remove(key);
-            }
-        });
+        return run;
+    }
+
+    private void execute(Run run, Consumer<Run> work) {
+        String error = null;
+        try {
+            work.accept(run);
+        } catch (AiException e) {
+            error = e.getMessage();
+            throw e;
+        } catch (RuntimeException e) {
+            error = "Une erreur interne a arrêté le travail.";
+            throw e;
+        } finally {
+            String message = error;
+            states.computeIfPresent(run.key, (k, s) ->
+                    new State(false, s.done(), s.total(), s.found(), s.skipped(), message));
+            running.remove(run.key);
+        }
     }
 }

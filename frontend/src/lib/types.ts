@@ -281,6 +281,27 @@ export interface BackgroundJob {
   error: string | null
 }
 
+/** Cours de la file de préparation des QCM. `done` et `total` sont des pages, nuls hors de la lecture. */
+export interface QuizPreparation {
+  courseId: string
+  title: string
+  state: 'WAITING' | 'RUNNING' | 'DONE' | 'STOPPED' | 'FAILED'
+  found: number
+  done: number
+  total: number
+  skipped: number
+  /** Raison de l'attente ou de l'échec. */
+  message: string | null
+}
+
+/** Cours dont les questions peuvent être préparées, s'il a des pages validées. */
+export interface QuizCandidate {
+  courseId: string
+  title: string
+  pages: number
+  questions: number
+}
+
 /** Passage d'où vient un contenu pour réviser. */
 export interface StudySource {
   /** Nul si le document a été supprimé depuis. */

@@ -21,8 +21,9 @@ public class BackupTables {
     /** Recalculées après une restauration, donc absentes des sauvegardes. */
     public static final List<String> RECOMPUTED = List.of("document_index", "chunk");
 
-    /** Jamais sauvegardées : une clé d'API ne doit pas circuler, et une autorisation d'envoi se redonne. */
-    public static final List<String> EXCLUDED = List.of("cloud_provider", "cloud_model", "cloud_consent");
+    /** Jamais sauvegardées : une clé d'API ne doit pas circuler, et une autorisation d'envoi se redonne. Une file de travail ne reprend pas ailleurs. */
+    public static final List<String> EXCLUDED = List.of("cloud_provider", "cloud_model", "cloud_consent",
+            "quiz_preparation");
 
     private final JdbcClient jdbc;
 

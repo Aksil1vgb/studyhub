@@ -1,7 +1,7 @@
 import { closestCenter, DndContext, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Plus } from 'lucide-react'
+import { GripVertical, Plus, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
@@ -13,6 +13,8 @@ import type { Chapter, Course, Outline } from '../../lib/types'
 import { useDocumentCounts } from '../documents/documents'
 import { StatusBar } from '../progress/parts'
 import { statusCounts, statusLabel, useProgress } from '../progress/progress'
+import { PreparationDialog } from '../quiz/PreparationDialog'
+import { PreparationStatus } from '../quiz/PreparationStatus'
 import { SubjectIcon } from '../subjects/appearance'
 import { SubjectActions } from '../subjects/SubjectActions'
 import { ChapterActions } from './ChapterActions'
@@ -30,7 +32,7 @@ export function SubjectPage() {
   return <SubjectOutline key={subjectId} outline={outline.data} />
 }
 
-type OpenDialog = { type: 'chapter' } | { type: 'course'; chapterId: string | null } | null
+type OpenDialog = { type: 'chapter' } | { type: 'quiz' } | { type: 'course'; chapterId: string | null } | null
 
 function SubjectOutline({ outline }: { outline: Outline }) {
   const { subject, chapters, courses } = outline
@@ -59,6 +61,11 @@ function SubjectOutline({ outline }: { outline: Outline }) {
       }
       actions={
         <>
+          {!subject.archived && courses.length > 0 && (
+            <Button onClick={() => setDialog({ type: 'quiz' })}>
+              <Sparkles size={18} aria-hidden /> Préparer les QCM
+            </Button>
+          )}
           <Button onClick={() => setDialog({ type: 'chapter' })}>Ajouter un chapitre</Button>
           <Button variant="primary" onClick={() => setDialog({ type: 'course', chapterId: null })}>
             <Plus size={18} aria-hidden /> Ajouter un cours
@@ -73,10 +80,12 @@ function SubjectOutline({ outline }: { outline: Outline }) {
         </Empty>
       ) : (
         <>
+          {!subject.archived && <PreparationStatus />}
           {!subject.archived && <SubjectProgress subjectId={subject.id} />}
           <CourseBoard outline={outline} onAddCourse={(chapterId) => setDialog({ type: 'course', chapterId })} />
         </>
       )}
+      {dialog?.type === 'quiz' && <PreparationDialog subjectId={subject.id} onClose={() => setDialog(null)} />}
       {dialog?.type === 'chapter' && <ChapterDialog subjectId={subject.id} onClose={() => setDialog(null)} />}
       {dialog?.type === 'course' && (
         <CourseDialog subjectId={subject.id} chapters={chapters} initialChapterId={dialog.chapterId} onClose={() => setDialog(null)} />

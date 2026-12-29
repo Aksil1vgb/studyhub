@@ -84,6 +84,9 @@ studyhub:
     # Ressemblance en dessous de laquelle un passage ne répond pas à la question, entre 0 et 1.
     # Dépend du modèle de recherche : à mesurer à nouveau s'il change, avec e2e/qualite.
     min-similarity: 0.45
+  quiz:
+    # Attente avant un nouvel essai pendant la préparation de plusieurs cours, par exemple si Ollama est arrêté.
+    retry-delay: 30s
   flashcards:
     # Nouvelles cartes proposées par jour. Chacune revient ensuite plusieurs fois : un grand nombre s'accumule vite.
     new-per-day: 20

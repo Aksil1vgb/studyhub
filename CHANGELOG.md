@@ -24,3 +24,4 @@ Dates relevées sur les archives de chaque livraison, heure de Paris. Le projet 
 | Installation | 25 décembre, après la 1.3.2 | Choix du modèle d'IA au premier lancement, sous Windows, Linux et macOS. Licence MIT |
 | Application Windows | 29 décembre | Une icône démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans une fenêtre sans onglets |
 | 1.3.3 | 29 décembre | Une question de QCM montre le code dont elle parle. Celles qui citent un code, un tableau ou une figure absents sont refusées. Bouton de retour au cours depuis un QCM, et flèches « en arrière » et « en avant » en haut de chaque page |
+| 1.4.0 | 29 décembre | Préparation des QCM de plusieurs cours à la suite, depuis une matière |
