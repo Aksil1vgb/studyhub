@@ -264,7 +264,11 @@ export function addStudyTime(store: Store, courseId: string, day: string, second
 
 /** Temps des deux appareils réunis, à partir de `since` compris. */
 export function studyTimes(store: Store, since: string): StudyTime[] {
-  const rows = store.all('study_time').filter((t) => t.day >= since && store.get('course', t.course_id))
+  const rows = store
+    .all('study_time')
+    .filter((t) => t.day >= since && store.get('course', t.course_id))
+    // Déjà compté dans le temps de l'ordinateur.
+    .map((t) => (t.phone ? { ...t, seconds: Math.max(0, t.seconds - (store.get('phone_study_time', `${t.course_id}|${t.day}`)?.seconds ?? 0)) } : t))
   return [...groupBy(rows, (t) => `${t.day}|${t.course_id}`)]
     .sort(by(([key]) => key))
     .flatMap(([, [first, ...rest]]) =>

@@ -64,6 +64,20 @@ export interface BackupStatus {
   safetyCopy: { createdAt: string; sizeBytes: number } | null
 }
 
+/** Ce qui a été ajouté depuis le téléphone. */
+export interface PhoneProgress {
+  /** Tout était déjà arrivé. */
+  known: boolean
+  reviews: number
+  quizzes: number
+  exercises: number
+  exams: number
+  notes: number
+  seconds: number
+  /** Éléments d'un cours, d'une carte ou d'un exercice supprimé ici. */
+  missing: number
+}
+
 export interface Note {
   id: string
   courseId: string

@@ -323,6 +323,9 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Les cours arrivent par la sauvegarde ZIP existante | Son format est déjà testé, et l'ordinateur n'a rien à changer. Une synchronisation par le réseau demanderait d'ouvrir StudyHub |
 | Les changements du téléphone sont gardés à part de la copie | Une nouvelle copie remplace la précédente sans rien perdre |
 | La date de révision d'une carte est recalculée depuis toutes ses révisions | Celles des deux appareils s'additionnent, sans conflit |
+| La progression revient par un fichier, pas par le Wi-Fi | Le Wi-Fi demanderait d'ouvrir StudyHub au réseau et de donner Internet à l'application. Les cours deviendraient visibles des autres appareils |
+| L'ordinateur retient le dernier changement reçu de chaque téléphone (`V15`) | Le même fichier peut être importé deux fois. Les dates ne suffiraient pas : deux horloges ne sont jamais d'accord |
+| Un texte changé des deux côtés est gardé deux fois | Choisir à la place de la personne pourrait effacer le bon |
 | Pas d'IA | Choix de la personne le 29 décembre 2026 : tout doit marcher hors ligne |
 | Java et une WebView, sans bibliothèque | Quatre classes suffisent. L'application pèse 3 Mo |
 | Aucune permission, sauvegarde Android désactivée | Les cours ne quittent pas le téléphone |

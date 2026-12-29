@@ -2,6 +2,8 @@ package fr.studyhub.telephone;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,6 +46,7 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/";
     private static final int CHOOSE = 1;
+    private static final int EXPORT = 2;
     /** Chrome 119, le plus ancien moteur où le lecteur PDF marche, vérifié avec e2e/telephone/parcours.mjs. */
     private static final int OLDEST_ENGINE = 119;
 
@@ -178,6 +181,9 @@ public final class MainActivity extends Activity {
             keepScreenOn(true);
             new Import(this, copy, data.getData()).start();
         }
+        if (request == EXPORT && result == RESULT_OK && data != null && data.getData() != null && changes != null) {
+            new Export(this, changes, data.getData()).start();
+        }
     }
 
     private void keepScreenOn(boolean on) {
@@ -193,6 +199,51 @@ public final class MainActivity extends Activity {
         if (web != null) {
             String detail = "{percent:" + percent + ",error:" + (error == null ? "null" : JSONObject.quote(error)) + "}";
             web.evaluateJavascript("window.dispatchEvent(new CustomEvent('import',{detail:" + detail + "}))", null);
+        }
+    }
+
+    /** Prévient la page que la progression est enregistrée, ou de la cause de l'échec. */
+    private void tellExport(String error) {
+        if (web != null) {
+            String detail = "{error:" + (error == null ? "null" : JSONObject.quote(error)) + "}";
+            web.evaluateJavascript("window.dispatchEvent(new CustomEvent('export',{detail:" + detail + "}))", null);
+        }
+    }
+
+    /** Écrit la progression dans le fichier que la personne vient de choisir. */
+    private static final class Export extends Thread {
+        private final android.content.Context context;
+        private final Changes changes;
+        private final Uri file;
+
+        Export(android.content.Context context, Changes changes, Uri file) {
+            super("export");
+            this.context = context.getApplicationContext();
+            this.changes = changes;
+            this.file = file;
+        }
+
+        @Override
+        public void run() {
+            String error = null;
+            try (OutputStream out = context.getContentResolver().openOutputStream(file, "wt")) {
+                if (out == null) {
+                    throw new IOException("Fichier impossible à écrire");
+                }
+                out.write(changes.all().getBytes(StandardCharsets.UTF_8));
+            } catch (IOException | RuntimeException e) {
+                Log.e(TAG, "Export impossible", e);
+                error = "Le téléphone n’a pas pu écrire ce fichier. Choisis un autre dossier, puis réessaie.";
+            }
+            final String problem = error;
+            MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (shown != null) {
+                        shown.tellExport(problem);
+                    }
+                }
+            });
         }
     }
 
@@ -265,7 +316,7 @@ public final class MainActivity extends Activity {
 
     /** Appelé par la page, sur un autre fil que l'écran. Une exception n'arriverait pas clairement à la page : le résultat le dit. */
     private final class Bridge {
-        /** Nul si la lecture échoue. */
+        /** Nul si la lecture échoue. Voir {@link Changes#all}. */
         @JavascriptInterface
         public String changes() {
             try {
@@ -295,6 +346,23 @@ public final class MainActivity extends Activity {
             } catch (RuntimeException e) {
                 Log.e(TAG, "Changement non oublié", e);
             }
+        }
+
+        /** Demande où enregistrer la progression. L'application ne l'envoie nulle part elle-même. */
+        @JavascriptInterface
+        public void export(final String name) {
+            MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json").putExtra(Intent.EXTRA_TITLE, name);
+                    try {
+                        startActivityForResult(intent, EXPORT);
+                    } catch (ActivityNotFoundException e) {
+                        tellExport("Aucune application de ce téléphone ne permet d’enregistrer un fichier.");
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

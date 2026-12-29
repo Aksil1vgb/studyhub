@@ -144,10 +144,10 @@ class ExerciseStore {
 
     // --- Essais
 
-    /** Le plus récent d'abord. */
+    /** L'essai en cours d'abord, même commencé avant un essai fini sur le téléphone, puis du plus récent au plus ancien. */
     @Transactional(readOnly = true)
     List<ExerciseAttempt> attempts(UUID ownerId, UUID exerciseId) {
-        return jdbc.sql("select * from exercise_attempt where exercise_id = ? and owner_id = ? order by started_at desc")
+        return jdbc.sql("select * from exercise_attempt where exercise_id = ? and owner_id = ? order by finished_at is not null, started_at desc, finished_at desc")
                 .params(exerciseId, ownerId).query(this::attempt).list();
     }
 
@@ -157,7 +157,7 @@ class ExerciseStore {
         return jdbc.sql("""
                 select distinct on (a.exercise_id) a.exercise_id, a.result, coalesce(a.finished_at, a.started_at) as at
                 from exercise_attempt a join learning_resource r on r.id = a.exercise_id
-                where a.owner_id = ? and r.course_id = ? order by a.exercise_id, a.started_at desc
+                where a.owner_id = ? and r.course_id = ? order by a.exercise_id, a.finished_at is not null, a.started_at desc, a.finished_at desc
                 """).params(ownerId, courseId).query((row, index) -> new LastAttempt(row.getObject("exercise_id", UUID.class),
                         result(row), instant(row, "at"))).list();
     }

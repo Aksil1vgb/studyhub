@@ -28,14 +28,15 @@ async function phone() {
     const read = () => JSON.parse(localStorage.getItem('essai') ?? '{}')
     const tell = (percent, error) => dispatchEvent(new CustomEvent('import', { detail: { percent, error } }))
     window.StudyHubAndroid = {
-      changes: () => JSON.stringify(Object.values(read())),
+      changes: () => JSON.stringify({ format: 1, device: '11111111-1111-4111-8111-111111111111', last: Object.keys(read()).length, changes: Object.values(read()) }),
       save: (list) => {
         const all = read()
-        for (const change of JSON.parse(list)) all[`${change.table} ${change.key}`] = change
+        for (const change of JSON.parse(list)) all[`${change.table} ${change.key}`] = { ...change, number: Object.keys(all).length + 1 }
         localStorage.setItem('essai', JSON.stringify(all))
         return true
       },
       forget: () => undefined,
+      export: () => setTimeout(() => dispatchEvent(new CustomEvent('export', { detail: { error: null } })), 100),
       choose: async () => {
         tell(40, null)
         await new Promise((done) => setTimeout(done, 300))
@@ -153,6 +154,8 @@ try {
   await look('carte-suivante')
   await go('/parametres')
   check('mise à jour des cours proposée', await shows('Mettre à jour mes cours'))
+  await button('Enregistrer ma progression').click()
+  check('progression enregistrée', await shows('Il reste à copier ce fichier sur l’ordinateur.'))
   await look('parametres')
   await page.emulateMedia({ colorScheme: 'dark' })
   await go(`/cours/${course.id}/qcm`)

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Exam, Flashcard, Note, Progress, QuizAttempt, TodayReviews } from '../lib/types'
-import type { Change } from './bridge'
+import type { Change, SavedChange } from './bridge'
 import { reset, respond } from './server'
 import type { Rows, TableName } from './rows'
 
@@ -18,12 +18,15 @@ function known<T>(value: T | null | undefined): T {
   return value
 }
 
-let saved: Map<string, Change>
+const DEVICE = '11111111-1111-4111-8111-111111111111'
+let saved: Map<string, SavedChange>
+let last: number
 /** Lignes d'une copie plus récente, à la place de celles du fichier. */
 let newer: Record<string, object[]>
 
 beforeEach(() => {
   saved = new Map()
+  last = 0
   newer = {}
   vi.stubEnv('TZ', 'Europe/Paris')
   vi.useFakeTimers({
@@ -36,13 +39,14 @@ beforeEach(() => {
     return Promise.resolve(text === undefined ? new Response(null, { status: 404 }) : new Response(text))
   })
   window.StudyHubAndroid = {
-    changes: () => JSON.stringify([...saved.values()]),
+    changes: () => JSON.stringify({ format: 1, device: DEVICE, last, changes: [...saved.values()].sort((a, b) => a.number - b.number) }),
     save: (changes) => {
-      for (const c of JSON.parse(changes) as Change[]) saved.set(`${c.table} ${c.key}`, c)
+      for (const c of JSON.parse(changes) as Change[]) saved.set(`${c.table} ${c.key}`, { ...c, number: ++last })
       return true
     },
     forget: (table, key) => saved.delete(`${table} ${key}`),
     choose: () => undefined,
+    export: () => undefined,
   }
   reset()
 })
@@ -235,6 +239,30 @@ describe('Le travail fait sur le téléphone', () => {
       })
       update({ subject: rows('subject') })
       expect((await notes()).find((n) => n.id === note.id)?.content).toBe('Écrit dehors')
+      expect(await notes()).toHaveLength(2)
+    })
+
+    it('ne compte pas deux fois ce que l’ordinateur a déjà reçu', async () => {
+      const seconds = async () => {
+        const times = await call<{ courseId: string; day: string; seconds: number }[]>('GET', `/activity?since=${today}`)
+        return times.find((t) => t.courseId === other && t.day === today)?.seconds ?? 0
+      }
+      const before = await seconds()
+      const note = known((await notes())[0])
+      await call('PUT', `/notes/${note.id}`, { title: note.title, content: 'Envoyé', version: note.version })
+      await call('POST', '/activity', { courseId: other, day: today, seconds: 100 })
+      const sent = last
+      await call('POST', '/activity', { courseId: other, day: today, seconds: 50 })
+      update({
+        phone_import: [{ device_id: DEVICE, last_change: sent }, { device_id: 'autre', last_change: 9999 }],
+        phone_note: [{ device_id: DEVICE, note_id: note.id, target_id: note.id, version: note.version + 1 }],
+        phone_study_time: [{ device_id: DEVICE, course_id: other, day: today, seconds: 100 }],
+        study_time: [...rows('study_time').filter((t) => t.course_id !== other || t.day !== today), { course_id: other, day: today, seconds: before + 100 }],
+        // Reçue, puis changée sur l'ordinateur : c'est cette version qui compte.
+        course_note: rows('course_note').map((n) => (n.id === note.id ? { ...n, content: 'Repris sur le PC', version: n.version + 2 } : n)),
+      })
+      expect(await seconds()).toBe(before + 150)
+      expect((await notes()).map((n) => n.content)).toContain('Repris sur le PC')
       expect(await notes()).toHaveLength(2)
     })
 

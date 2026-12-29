@@ -31,6 +31,8 @@ export interface Rows {
   document_reading: { document_id: string; last_page: number; opened_at: string }
   /** `phone` : temps passé sur ce téléphone, qui s'ajoute à celui de l'ordinateur. */
   study_time: { course_id: string; day: string; seconds: number; phone?: boolean }
+  /** Ce que l'ordinateur a déjà ajouté à `study_time` depuis ce téléphone. */
+  phone_study_time: { device_id: string; course_id: string; day: string; seconds: number }
   learning_resource: { id: string; course_id: string; origin: StudyOrigin; edited: boolean; created_at: string }
   resource_source: { resource_id: string } & SourceColumns
   summary_point: { id: string; section: SummarySection; position: number; content: string }
@@ -78,6 +80,8 @@ export interface Rows {
     revealed_at: string | null
     result: ExerciseResult | null
     finished_at: string | null
+    /** Réponse avant le premier changement fait ici, pour que l'ordinateur voie s'il l'a changée aussi. */
+    base?: string
   }
   visual: { id: string; title: string; note: string; config: VisualConfig; discarded: boolean }
   exam: { id: string; title: string; minutes: number; started_at: string; finished_at: string | null }
@@ -140,6 +144,7 @@ export const keyOf: { [T in TableName]: (row: Rows[T]) => string } = {
   document_version: (r) => r.id,
   document_reading: (r) => r.document_id,
   study_time: (r) => `${r.course_id}|${r.day}${r.phone ? '|phone' : ''}`,
+  phone_study_time: (r) => `${r.course_id}|${r.day}`,
   learning_resource: (r) => r.id,
   resource_source: (r) => r.resource_id,
   summary_point: (r) => r.id,

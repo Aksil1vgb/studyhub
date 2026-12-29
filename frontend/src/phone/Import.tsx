@@ -1,10 +1,10 @@
-import { FolderDown } from 'lucide-react'
+import { FolderDown, FolderUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { Page } from '../components/Page'
 import { useBackupStatus } from '../features/backup/backup'
-import { dateTime } from '../lib/format'
-import { bridge, onImport, type ImportState } from './bridge'
+import { dateTime, localDay } from '../lib/format'
+import { bridge, onExport, onImport, type ImportState } from './bridge'
 
 /** Choix de la sauvegarde, puis avancement de la copie. À la fin, l'application recharge la page. */
 function ImportButton({ label }: { label: string }) {
@@ -57,8 +57,7 @@ export function Welcome() {
   )
 }
 
-/** Dans les paramètres. */
-export function UpdateSection() {
+function UpdateSection() {
   const copiedAt = useBackupStatus().data?.lastBackupAt
   return (
     <section aria-labelledby="copie" className="space-y-4">
@@ -71,9 +70,48 @@ export function UpdateSection() {
         Tes réponses, tes révisions et tes notes du téléphone sont gardées.
       </p>
       <ImportButton label="Mettre à jour mes cours" />
-      <p className="text-soft">
-        Ce que tu fais sur le téléphone reste sur le téléphone : ton ordinateur ne le voit pas encore. Désinstaller l’application l’efface.
-      </p>
     </section>
+  )
+}
+
+/** Le travail du téléphone, à rapporter sur l'ordinateur. */
+function ProgressSection() {
+  const [result, setResult] = useState<{ error: string | null } | null>(null)
+  useEffect(() => onExport((error) => setResult({ error })), [])
+  return (
+    <section aria-labelledby="progression" className="space-y-4">
+      <h2 id="progression" className="text-xl font-semibold">
+        Ma progression vers l’ordinateur
+      </h2>
+      <p>
+        Enregistre un fichier avec tes révisions, tes réponses, tes notes et ton temps d’étude. Copie-le sur l’ordinateur, puis dans StudyHub
+        ouvre Paramètres et choisis « Ajouter la progression du téléphone ». Ce que tu as fait là-bas est gardé aussi.
+      </p>
+      <Button
+        onClick={() => {
+          setResult(null)
+          bridge().export(`studyhub-telephone-${localDay(new Date())}.json`)
+        }}
+      >
+        <FolderUp size={18} aria-hidden /> Enregistrer ma progression
+      </Button>
+      <p role="status">{result?.error === null && 'Progression enregistrée. Il reste à copier ce fichier sur l’ordinateur.'}</p>
+      {result?.error && (
+        <p role="alert" className="text-danger">
+          {result.error}
+        </p>
+      )}
+      <p className="text-soft">Désinstaller l’application efface ce qui n’a pas été rapporté.</p>
+    </section>
+  )
+}
+
+/** Dans les paramètres. */
+export function PhoneSettings() {
+  return (
+    <>
+      <UpdateSection />
+      <ProgressSection />
+    </>
   )
 }

@@ -6,10 +6,11 @@ import { TextField } from '../../components/Field'
 import { Loading, Page } from '../../components/Page'
 import { api, ApiError, errorMessage } from '../../lib/api'
 import { BackupSection } from '../backup/BackupSection'
+import { PhoneSection } from '../backup/PhoneSection'
 import { applyTheme, readTheme, type ThemeChoice } from '../../lib/theme'
 import { phone } from '../../lib/phone'
 
-const PhoneUpdate = lazy(() => import('../../phone/Import').then((m) => ({ default: m.UpdateSection })))
+const PhoneSettings = lazy(() => import('../../phone/Import').then((m) => ({ default: m.PhoneSettings })))
 
 const themes: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: phone ? 'Comme le téléphone' : 'Comme Windows' },
@@ -42,7 +43,7 @@ export function SettingsPage() {
         </fieldset>
         {phone ? (
           <Suspense fallback={<Loading />}>
-            <PhoneUpdate />
+            <PhoneSettings />
           </Suspense>
         ) : (
           <ComputerSettings />
@@ -76,6 +77,7 @@ function ComputerSettings() {
         </ul>
       </section>
       <BackupSection />
+      <PhoneSection />
       <PasswordForm />
     </>
   )

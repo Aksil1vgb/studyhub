@@ -125,7 +125,7 @@ export class Store {
       this.journal.forget('course_note', key)
       return false
     }
-    this.put('course_note', { ...phone, base: null, id: crypto.randomUUID(), title: `${phone.title || 'Note sans titre'} (téléphone)`.slice(0, 200) })
+    this.put('course_note', { ...phone, base: null, created_at: phone.updated_at, id: crypto.randomUUID(), title: `${phone.title || 'Note sans titre'} (téléphone)`.slice(0, 200) })
     this.journal.forget('course_note', key)
     return false
   }

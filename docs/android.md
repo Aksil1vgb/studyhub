@@ -13,9 +13,32 @@ Pour avoir de nouveaux QCM : nouvelle sauvegarde, puis Réglages, « Mettre à j
 
 Le ZIP contient tous les cours : supprime-le du téléphone après la copie si tu veux gagner de la place.
 
+### Rapporter sa progression sur l'ordinateur
+
+1. Sur le téléphone : Paramètres, « Enregistrer ma progression ». Choisir un dossier, par exemple Téléchargements.
+2. Copier `studyhub-telephone-….json` sur l'ordinateur, par exemple avec le câble USB.
+3. Sur l'ordinateur : Paramètres, « Ajouter la progression du téléphone ».
+4. Pour avoir les mêmes données des deux côtés : nouvelle sauvegarde, puis « Mettre à jour mes cours » sur le téléphone.
+
+L'import ajoute, il ne remplace pas. Importer deux fois le même fichier ne change rien.
+
+| Fait des deux côtés | Résultat |
+|---|---|
+| Révisions d'une même carte | Toutes gardées, dans l'ordre où elles ont eu lieu. La prochaine date est recalculée |
+| Temps d'étude | Additionné |
+| Même note modifiée | Deux notes, l'une marquée « (téléphone) » |
+| Même exercice en cours | Les deux réponses dans le même essai, l'une après l'autre |
+| Même exercice fini deux fois | Deux essais |
+| Même série de QCM finie, ou même examen fini | Le résultat de l'ordinateur reste |
+| Un examen en cours sur chacun | Import refusé en entier, jusqu'à la fin de l'un des deux |
+| Carte, cours ou exercice supprimé sur l'ordinateur | Laissé de côté et compté |
+
+Le fichier contient les notes et les réponses en clair : ne l'envoie qu'à toi-même.
+
 ### Limites
 
-- Le travail fait sur le téléphone ne revient pas sur l'ordinateur. Désinstaller l'application l'efface.
+- Désinstaller l'application efface ce qui n'a pas été rapporté.
+- Un examen fini sur l'ordinateur puis supprimé sur le téléphone revient à la copie suivante : le supprimer sur l'ordinateur.
 - Un DOCX ou un PPTX s'affiche en texte seul : sa version PDF reste sur l'ordinateur.
 - Il faut Android 8 ou plus, et un moteur web (Android System WebView) à jour, version 119 au moins.
 
@@ -36,6 +59,12 @@ page React ──> frontend/src/phone/server.ts ──> cours copiés (lecture s
 | `android/…/Changes.java` | Garde les changements dans SQLite, tous ou aucun |
 | `android/…/MainActivity.java` | L'écran : une WebView, c'est-à-dire un navigateur sans barre d'adresse, placé dans une application |
 
+### Le retour vers l'ordinateur
+
+Chaque changement du téléphone a un numéro qui augmente et ne sert qu'une fois, et chaque installation un nom tiré au sort. L'ordinateur retient le dernier numéro reçu de chaque téléphone (`phone_import`) et ne lit que la suite. Cette table fait partie des sauvegardes : à la copie suivante, le téléphone voit ce qui est arrivé et ne le rejoue plus (`frontend/src/phone/received.ts`). Il ne l'efface pas : si une ancienne sauvegarde est choisie par erreur, tout sert encore.
+
+Les règles de réunion sont dans `PhoneImporter` et `ReviewMerger`, côté serveur.
+
 L'application ne demande aucune permission, pas même Internet : Android refuserait toute connexion.
 
 Si une règle de calcul du serveur change (répétition espacée, statuts, notes d'examen), change aussi `frontend/src/phone/`. Le test ci-dessous le signale une fois les réponses notées à nouveau.
@@ -52,6 +81,8 @@ La clé de signature ne va jamais dans Git. Android n'accepte une mise à jour q
 
 ## Vérifier
 
+- `PhoneProgressTest` dans `backend/` : chaque règle de réunion.
+- `e2e/telephone/aller-retour.mjs` : travail au hasard des deux côtés, plusieurs retours et copies, puis comparaison complète. Rien ne doit manquer ni compter double. Le premier argument change le hasard.
 - `npm test` dans `frontend/` : `phone/server.test.ts` compare les réponses du téléphone à celles d'un vrai serveur, notées par `e2e/telephone/reference.mjs`.
 - `construire.sh` avec `BACKUP` : lecture d'une bonne sauvegarde, et refus de dix mauvaises.
 - `e2e/telephone/parcours.mjs` : tous les écrans à la taille d'un téléphone, sans débordement, erreur, défaut d'accessibilité ni demande vers Internet. Lancer d'abord `java -cp android/build/test:android/build/classes:$ANDROID_JAR fr.studyhub.telephone.Serve frontend/dist-phone sauvegarde.zip dossier-vide 8111`.

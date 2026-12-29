@@ -124,14 +124,17 @@ class FlashcardStore {
     void review(UUID ownerId, UUID id, int number, Fsrs.Review review) {
         jdbc.sql("select 1 from flashcard where id = ? and owner_id = ? for update").params(id, ownerId)
                 .query(Integer.class).optional();
-        List<Fsrs.Review> reviews = new ArrayList<>(reviews(ownerId, id));
-        if (reviews.size() != number - 1) {
+        if (reviews(ownerId, id).size() != number - 1) {
             throw new InvalidRequestException("Cette carte a déjà été révisée ailleurs. Recharge la page.");
         }
-        reviews.add(review);
-        Fsrs.Schedule schedule = Fsrs.replay(reviews);
         jdbc.sql("insert into flashcard_review (flashcard_id, owner_id, number, rating, day) values (?, ?, ?, ?, ?)")
                 .params(id, ownerId, number, review.rating().number(), review.day()).update();
+        reschedule(ownerId, id);
+    }
+
+    /** Recalcule la prochaine révision à partir de toutes les précédentes, au moins une. */
+    void reschedule(UUID ownerId, UUID id) {
+        Fsrs.Schedule schedule = Fsrs.replay(reviews(ownerId, id));
         jdbc.sql("update flashcard set due_on = ?, stability = ?, difficulty = ? where id = ?")
                 .params(schedule.dueOn(), schedule.memory().stability(), schedule.memory().difficulty(), id).update();
     }

@@ -1,5 +1,5 @@
 import type { ExerciseResult, Rating } from '../lib/types'
-import { bridge, type Change } from './bridge'
+import { bridge, type Change, type Progression } from './bridge'
 import * as cards from './cards'
 import * as content from './content'
 import * as exams from './exams'
@@ -7,6 +7,7 @@ import * as exercises from './exercises'
 import { progress } from './progress'
 import * as quiz from './quiz'
 import { tableNames, type Rows, type TableName } from './rows'
+import { stillHere, type PhoneNote } from './received'
 import { Refusal, Store } from './store'
 
 /**
@@ -44,7 +45,11 @@ async function load(): Promise<Loaded | null> {
   // Sans eux, continuer afficherait des cours sans le travail fait ici.
   const text = bridge().changes()
   if (text === null) throw new Error('Changements illisibles')
-  const changes = JSON.parse(text) as Change[]
+  const progression = JSON.parse(text) as Progression
+  const mine = <T extends { device_id: string }>(rows: T[]) => rows.filter((r) => r.device_id === progression.device)
+  copied.phone_study_time = mine(copied.phone_study_time)
+  const received = mine(await lines<{ device_id: string; last_change: number }>('phone_import'))[0]?.last_change ?? 0
+  const changes = stillHere(progression.changes, received, mine(await lines<PhoneNote>('phone_note')))
   const journal = {
     save: (list: Change[]) => {
       if (!bridge().save(JSON.stringify(list))) throw new Error('Changements non enregistrés')

@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,9 +32,11 @@ class BackupController {
     }
 
     private final BackupService backups;
+    private final PhoneImporter phone;
 
-    BackupController(BackupService backups) {
+    BackupController(BackupService backups, PhoneImporter phone) {
         this.backups = backups;
+        this.phone = phone;
     }
 
     @Operation(summary = "État de la sauvegarde ou de la restauration")
@@ -64,6 +67,12 @@ class BackupController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void restore(InputStream content) throws IOException {
         backups.restore(content);
+    }
+
+    @Operation(summary = "Ajoute le travail fait sur le téléphone, sans rien remplacer")
+    @PostMapping("/phone")
+    PhoneImporter.Result addPhoneProgress(@RequestBody PhoneFile file) {
+        return phone.add(file);
     }
 
     @Operation(summary = "Télécharge la copie faite avant la dernière restauration")

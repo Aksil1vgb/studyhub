@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { localDay } from '../../lib/format'
-import type { BackupStatus } from '../../lib/types'
+import type { BackupStatus, PhoneProgress } from '../../lib/types'
 import { authKey } from '../auth/auth'
 
 const backupKey = ['backup'] as const
@@ -34,6 +34,22 @@ export function useRestoreBackup() {
       client.removeQueries({ predicate: (query) => query.queryKey[0] !== authKey[0] && query.queryKey[0] !== backupKey[0] })
       await client.invalidateQueries({ queryKey: backupKey })
     },
+  })
+}
+
+export function useAddPhoneProgress() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      let content: unknown
+      try {
+        content = JSON.parse(await file.text())
+      } catch {
+        throw new ApiError(422, 'Ce fichier n’est pas une progression du téléphone. Choisis celui que tu as enregistré dans les paramètres de l’application.')
+      }
+      return api<PhoneProgress>('POST', '/backup/phone', content)
+    },
+    onSuccess: () => client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== authKey[0] }),
   })
 }
 

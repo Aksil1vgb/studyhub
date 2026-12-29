@@ -16,7 +16,8 @@ public class BackupTables {
             "conversation_message", "message_source", "learning_resource",
             "resource_source", "summary_point", "flashcard", "flashcard_review", "quiz_question", "quiz_attempt",
             "quiz_answer", "exercise", "exercise_correction", "exercise_attempt", "visual",
-            "exam", "exam_item");
+            "exam", "exam_item",
+            "phone_import", "phone_study_time", "phone_note", "phone_answer");
 
     /** Recalculées après une restauration, donc absentes des sauvegardes. */
     public static final List<String> RECOMPUTED = List.of("document_index", "chunk");

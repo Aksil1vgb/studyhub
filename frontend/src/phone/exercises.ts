@@ -33,12 +33,19 @@ const attemptView = (a: Rows['exercise_attempt']): ExerciseAttempt => ({
   finishedAt: a.finished_at,
 })
 
-/** Le plus récent d'abord. */
+/** L'essai en cours d'abord, même commencé avant un essai fini sur l'autre appareil, puis du plus récent au plus ancien. */
 const attempts = (store: Store, id: string) =>
   store
     .all('exercise_attempt')
     .filter((a) => a.exercise_id === id)
-    .sort(by((a) => -time(a.started_at)))
+    .sort(
+      by(
+        (a) => a.finished_at !== null,
+        (a) => -time(a.started_at),
+        // Un même essai fini des deux côtés en donne deux.
+        (a) => -time(a.finished_at ?? ''),
+      ),
+    )
 
 export function exercises(store: Store, courseId: string): ExerciseLine[] {
   return inCourse(store, 'exercise', courseId).flatMap((e) => {
@@ -96,19 +103,19 @@ export function exercise(store: Store, id: string): Exercise {
 /** Essai en cours, commencé au besoin. */
 function open(store: Store, id: string): Rows['exercise_attempt'] {
   find(store, id)
-  return (
-    attempts(store, id).find((a) => !a.finished_at) ?? {
-      id: crypto.randomUUID(),
-      exercise_id: id,
-      answer: '',
-      hint_seen: false,
-      review: null,
-      started_at: now(),
-      revealed_at: null,
-      result: null,
-      finished_at: null,
-    }
-  )
+  const started = attempts(store, id).find((a) => !a.finished_at)
+  if (started) return { ...started, base: started.base ?? started.answer }
+  return {
+    id: crypto.randomUUID(),
+    exercise_id: id,
+    answer: '',
+    hint_seen: false,
+    review: null,
+    started_at: now(),
+    revealed_at: null,
+    result: null,
+    finished_at: null,
+  }
 }
 
 export function writeAnswer(store: Store, id: string, answer: string) {
