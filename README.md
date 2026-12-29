@@ -101,7 +101,7 @@ Pour arrêter : `Arreter.cmd`, ou `docker compose stop`. Tes données sont conse
 | Documents | PDFBox, Poppler, Tesseract (OCR en français et en anglais), LibreOffice |
 | Tests | JUnit, Testcontainers, WireMock, Vitest, Testing Library, Playwright, axe |
 | Installation | Docker Compose, trois conteneurs |
-| Application Windows | C#, .NET Framework 4.8 (Windows Forms), WebView2 |
+| Application Windows | C23, API Windows, WebView2 |
 
 ## Architecture
 

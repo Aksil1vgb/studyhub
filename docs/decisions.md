@@ -279,7 +279,11 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 
 | Choix | Raison |
 |---|---|
-| C# et .NET Framework 4.8 | Présents dans Windows 10 et 11 : rien à installer, et un programme de moins de 100 Ko |
+| C23 et l'API Windows, sans autre bibliothèque que WebView2 | Choix d'Accyl, après une première version en C#. Rien à installer, et un programme d'environ 200 Ko |
+| Un module par rôle, avec type incomplet, `X_empty`, `X_dispose` et spécification en commentaire | Les conventions des cours d'algorithmique de L2 : le code se lit comme un TP |
+| Compilé avec `-Wall -Wextra -Wconversion -Wpedantic -Wwrite-strings -Werror` | Un avertissement est une erreur |
+| Un fil d'exécution pour le démarrage, un pour Ollama, un pour la fenêtre | La fenêtre répond toujours. Seul son fil touche à son contenu, les autres lui envoient des messages |
+| Une commande abandonnée est arrêtée avec ses processus enfants | `docker compose` délègue à un autre programme, qui continuerait seul |
 | WebView2 plutôt qu'Electron | Electron embarque un navigateur entier, plus de 100 Mo. WebView2 utilise celui de Windows |
 | L'application lance Docker, elle ne le remplace pas | Le serveur a besoin de PostgreSQL, de LibreOffice et de Tesseract, déjà réunis dans les conteneurs |
 | Ollama démarre à côté, sans bloquer | L'IA est facultative, et son démarrage prend parfois plus d'une minute |

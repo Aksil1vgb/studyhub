@@ -16,5 +16,7 @@ resultats*
 *.dump
 # Application Windows construite, à refaire depuis windows/.
 /application/
-/windows/bin/
-/windows/obj/
+/windows/webview2/
+/windows/*.o
+/windows/*.res
+/windows/*.exe

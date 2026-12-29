@@ -14,21 +14,28 @@
 
 ## Le code
 
-| Fichier de `windows/` | Rôle |
+Écrit en C23, avec les conventions des cours d'algorithmique de L2 : un dossier par module, l'interface dans le `.h` avec la spécification de chaque fonction, l'implantation dans le `.c`, des types incomplets créés par `X_empty` et libérés par `X_dispose`, et `goto dispose` pour libérer les ressources à un seul endroit.
+
+| Module de `windows/` | Rôle |
 |---|---|
-| `Program.cs` | Point d'entrée, instance unique, recherche du dossier de StudyHub |
-| `Launcher.cs` | Les étapes du démarrage et de l'arrêt. Ne connaît pas la fenêtre : il la prévient par des événements |
-| `Commands.cs` | Lancement d'un programme avec un délai, requêtes locales |
-| `MainWindow.cs` | La fenêtre, l'avancement, les erreurs, la fermeture |
-| `Browser.cs` | WebView2. Les liens extérieurs s'ouvrent dans le navigateur habituel |
-| `Shortcuts.cs` | L'icône du bureau et du menu Démarrer, posée au premier lancement |
+| `main` | Point d'entrée, instance unique |
+| `launcher` | Les étapes du démarrage et de l'arrêt. Ne connaît pas la fenêtre : il la prévient par des pointeurs de fonctions |
+| `window` | La fenêtre, l'avancement, les erreurs, la fermeture |
+| `webview` | Affiche StudyHub avec WebView2, une bibliothèque COM. Les liens extérieurs s'ouvrent dans le navigateur habituel |
+| `cmd` | Lance une commande, lit ses sorties dans un tube, l'abandonne après un délai |
+| `http` | Demande si une adresse de l'ordinateur répond |
+| `project` | Trouve le dossier de StudyHub, lit son port, calcule l'empreinte des sources (hachage FNV-1a) |
+| `shortcut` | L'icône du bureau et du menu Démarrer, posée au premier lancement |
+| `wstr` | Chaines de caractères larges, celles de Windows |
 
 Le journal du dernier démarrage est dans `%LOCALAPPDATA%\StudyHub\demarrage.log`.
 
 ## La construire
 
-Avec le SDK .NET 8 ou plus récent, sous Windows ou Linux :
+Avec MinGW-w64 (gcc 13 ou plus récent), `make`, `curl` et `unzip`. Le premier appel télécharge WebView2 depuis le dépôt de Microsoft.
 
 ```
-dotnet build windows -c Release -o application
+cd windows
+make                            # sous Linux
+make CC=gcc WINDRES=windres     # sous Windows, avec MSYS2
 ```

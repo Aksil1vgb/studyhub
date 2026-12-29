@@ -1,0 +1,27 @@
+#pragma code_page(65001)
+#include <windows.h>
+
+1 ICON "studyhub.ico"
+1 RT_MANIFEST "studyhub.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 2,0,0,0
+PRODUCTVERSION 2,0,0,0
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040C04B0"
+    BEGIN
+      VALUE "CompanyName", "Accyl"
+      VALUE "FileDescription", "StudyHub"
+      VALUE "FileVersion", "2.0.0"
+      VALUE "ProductName", "StudyHub"
+      VALUE "ProductVersion", "2.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x40C, 1200
+  END
+END
