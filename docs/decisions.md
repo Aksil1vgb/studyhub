@@ -279,6 +279,7 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 
 | Choix | Raison |
 |---|---|
+| L'icône lance un script PowerShell et Edge, pas `StudyHub.exe` | Choix d'Accyl : Windows bloque ce programme, qui n'est pas signé, et désactiver cette protection exposerait tout le PC |
 | C23 et l'API Windows, sans autre bibliothèque que WebView2 | Choix d'Accyl, après une première version en C#. Rien à installer, et un programme d'environ 200 Ko |
 | Un module par rôle, avec type incomplet, `X_empty`, `X_dispose` et spécification en commentaire | Les conventions des cours d'algorithmique de L2 : le code se lit comme un TP |
 | Compilé avec `-Wall -Wextra -Wconversion -Wpedantic -Wwrite-strings -Werror` | Un avertissement est une erreur |

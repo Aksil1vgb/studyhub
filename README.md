@@ -62,7 +62,7 @@ Sans Git : bouton vert « Code », puis « Download ZIP », et décompresse le d
 
 **2. Lance-le**
 
-- Windows : ouvre Docker Desktop, puis double-clique sur `Demarrer.cmd`.
+- Windows : ouvre Docker Desktop, puis double-clique sur `Demarrer.cmd`. Ensuite, `Icone.cmd` pose sur le bureau une [icône](docs/application-windows.md) qui démarre tout, Docker compris.
 - Linux ou macOS : `sh demarrer.sh`
 
 Le premier lancement télécharge et construit tout, ce qui peut prendre une dizaine de minutes. Le mot de passe de la base est tiré au hasard et reste dans le fichier `.env`, sur ton ordinateur.
@@ -127,7 +127,7 @@ Le trajet d'un document, de l'import à une réponse :
 |---|---|
 | `backend/` | Serveur, un package par domaine (`ingestion`, `search`, `assistant`, `quiz`, `exam`…). Les consignes données aux modèles sont dans `resources/prompts/` |
 | `frontend/` | Interface, un dossier par fonction. Les algorithmes des visuels sont dans `features/visuals/engine/` |
-| `windows/` | Application Windows : une icône qui démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans sa fenêtre. [Comment elle marche](docs/application-windows.md) |
+| `windows/` | Application Windows en C, bloquée sur certains PC faute de signature : elle démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans sa fenêtre. [Comment elle marche](docs/application-windows.md) |
 | `e2e/` | Parcours complets dans un navigateur, et mesures de la qualité de l'IA |
 | `docs/` | [Guide](docs/guide.md), [méthode](docs/methode.md), [décisions techniques](docs/decisions.md), [tests et sécurité](docs/rapport-tests-securite.md), [skills](docs/skills.md) |
 | `.claude/skills/`, `CLAUDE.md` | Les règles que l'IA suit quand elle travaille sur le projet |

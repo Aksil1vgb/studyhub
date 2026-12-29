@@ -1,8 +1,24 @@
-# L'application Windows
+# L'icône et l'application Windows
+
+## L'icône, utilisée aujourd'hui
+
+`Icone.cmd` pose une icône StudyHub sur le bureau et dans le menu Démarrer. Elle lance `scripts/ouvrir.ps1`, qui n'a besoin d'aucun programme non signé :
+
+1. Il s'efface si un démarrage est déjà en cours.
+2. Il démarre Ollama s'il est installé et arrêté, sans l'attendre.
+3. Il démarre Docker Desktop si besoin, et attend sa réponse cinq minutes au plus.
+4. Il lance `docker compose up -d --wait`, avec `--build` seulement si une empreinte SHA-256 de `backend/` et `frontend/` a changé.
+5. Il ouvre StudyHub dans une fenêtre d'Edge sans onglets (`msedge --app=`), ou dans le navigateur habituel si Edge manque.
+
+Fermer la fenêtre n'arrête rien : `Arreter.cmd` arrête StudyHub.
+
+## Le programme en C
+
+Le même démarrage, écrit en C avec sa propre fenêtre. Windows le bloque sur les PC où le contrôle intelligent des applications est actif (voir plus bas).
 
 `application\StudyHub.exe` ouvre StudyHub en un clic. Elle ne contient pas StudyHub : elle démarre ce dont il a besoin, puis l'affiche.
 
-## Ce qui se passe après le clic
+### Ce qui se passe après le clic
 
 1. **Une seule fenêtre.** Un *mutex* nommé, un verrou partagé entre programmes, indique si l'application est déjà ouverte. Si oui, le second clic ramène sa fenêtre.
 2. **Docker Desktop.** `docker version` interroge le moteur. S'il ne répond pas, l'application lance `docker desktop start`, puis redemande toutes les deux secondes, pendant cinq minutes au plus.
@@ -12,7 +28,7 @@
 
 À la fermeture, « Tout arrêter » lance `docker compose stop`. Les données restent dans les volumes Docker.
 
-## Le code
+### Le code
 
 Écrit en C23, avec les conventions des cours d'algorithmique de L2 : un dossier par module, l'interface dans le `.h` avec la spécification de chaque fonction, l'implantation dans le `.c`, des types incomplets créés par `X_empty` et libérés par `X_dispose`, et `goto dispose` pour libérer les ressources à un seul endroit.
 
@@ -30,11 +46,11 @@
 
 Le journal du dernier démarrage est dans `%LOCALAPPDATA%\StudyHub\demarrage.log`.
 
-## Limite connue : le contrôle intelligent des applications
+### Limite connue : le contrôle intelligent des applications
 
-Windows 11 peut bloquer `StudyHub.exe` avec le message « Une stratégie de contrôle d'application a bloqué ce fichier ». Le programme n'est pas signé, et le contrôle intelligent des applications refuse les programmes inconnus sans signature reconnue. Windows ne propose pas d'exception pour un seul programme. `Demarrer.cmd` fonctionne toujours.
+Windows 11 peut bloquer `StudyHub.exe` avec le message « Une stratégie de contrôle d'application a bloqué ce fichier ». Le programme n'est pas signé, et le contrôle intelligent des applications refuse les programmes inconnus sans signature reconnue. Windows ne propose pas d'exception pour un seul programme. L'icône et `Demarrer.cmd` ne sont pas concernés.
 
-## La construire
+### La construire
 
 Avec MinGW-w64 (gcc 13 ou plus récent), `make`, `curl` et `unzip`. Le premier appel télécharge WebView2 depuis le dépôt de Microsoft.
 
