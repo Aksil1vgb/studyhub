@@ -8,7 +8,7 @@
 2. Il démarre Ollama s'il est installé et arrêté, sans l'attendre.
 3. Il démarre Docker Desktop si besoin, et attend sa réponse cinq minutes au plus.
 4. Il lance `docker compose up -d --wait`, avec `--build` seulement si une empreinte SHA-256 de `backend/` et `frontend/` a changé.
-5. Il ouvre StudyHub dans une fenêtre d'Edge sans onglets (`msedge --app=`), ou dans le navigateur habituel si Edge manque.
+5. Il ouvre StudyHub dans une fenêtre sans onglets (option `--app`), avec Edge, Brave ou Chrome, le premier trouvé. Sinon, dans le navigateur habituel.
 
 Fermer la fenêtre n'arrête rien : `Arreter.cmd` arrête StudyHub.
 

@@ -22,4 +22,4 @@ Dates relevées sur les archives de chaque livraison, heure de Paris. Le projet 
 | 1.3.1 | 25 décembre, 15:37 | Correction du changement de page dans le diaporama |
 | 1.3.2 | 25 décembre | Un onglet resté ouvert pendant une mise à jour propose de recharger la page. Script de lancement pour Linux et macOS. Première version publiée |
 | Installation | 25 décembre, après la 1.3.2 | Choix du modèle d'IA au premier lancement, sous Windows, Linux et macOS. Licence MIT |
-| Application Windows | 29 décembre | Une icône démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans une fenêtre d'Edge |
+| Application Windows | 29 décembre | Une icône démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans une fenêtre sans onglets |

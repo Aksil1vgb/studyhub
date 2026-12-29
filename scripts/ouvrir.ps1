@@ -1,4 +1,4 @@
-﻿# Lancé par l'icône StudyHub : démarre ce qui manque, puis affiche StudyHub dans une fenêtre d'Edge.
+﻿# Lancé par l'icône StudyHub : démarre ce qui manque, puis affiche StudyHub dans sa fenêtre.
 # N'utilise que des commandes PowerShell, sans classe .NET : Windows les limite sur les PC où le
 # contrôle des applications est actif.
 $ErrorActionPreference = 'Continue'
@@ -123,18 +123,25 @@ if ($LASTEXITCODE -ne 0) {
 }
 Set-Content -LiteralPath $built $fingerprint -Encoding UTF8
 
-$address = "http://localhost:$(Get-Port)"
+$port = Get-Port
+$address = "http://localhost:$port"
 $limit = (Get-Date).AddMinutes(1)
-while (-not (Test-Address $address)) {
+# PowerShell perd deux secondes à essayer localhost en IPv6 : la question passe par 127.0.0.1.
+while (-not (Test-Address "http://127.0.0.1:$port")) {
     if ((Get-Date) -gt $limit) { Stop-WithMessage "StudyHub a démarré, mais $address ne répond pas." }
     Start-Sleep -Seconds 1
 }
 
-# 4. Une fenêtre d'Edge sans onglets ni barre d'adresse. Sinon, le navigateur habituel.
-$edge = Find-File @((Join-Path ${env:ProgramFiles(x86)} 'Microsoft/Edge/Application/msedge.exe'),
-    (Join-Path $env:ProgramFiles 'Microsoft/Edge/Application/msedge.exe'))
-if ($edge) {
-    Start-Process $edge -ArgumentList "--app=$address"
+# 4. Une fenêtre sans onglets ni barre d'adresse, avec Edge, Brave ou Chrome. Sinon, le navigateur habituel.
+$browser = Find-File @(foreach ($name in 'Microsoft/Edge', 'BraveSoftware/Brave-Browser', 'Google/Chrome') {
+    foreach ($root in ${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA) {
+        foreach ($file in 'msedge.exe', 'brave.exe', 'chrome.exe') {
+            if ($root) { Join-Path $root "$name/Application/$file" }
+        }
+    }
+})
+if ($browser) {
+    Start-Process $browser -ArgumentList "--app=$address"
 } else {
     Start-Process $address
 }
