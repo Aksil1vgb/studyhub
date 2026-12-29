@@ -2,6 +2,7 @@ import { ArrowLeft, Check } from 'lucide-react'
 import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '../../components/Button'
+import { HistoryArrows } from '../../components/HistoryArrows'
 import { FormDialog } from '../../components/Dialog'
 import { Menu } from '../../components/Menu'
 import { LoadError, Loading, useDocumentTitle } from '../../components/Page'
@@ -34,6 +35,7 @@ function Review({ document, details }: { document: CourseDocument; details: Anal
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-dvh">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2 sm:px-5">
+        <HistoryArrows />
         <div className="min-w-0 flex-1 basis-64">
           <Link to={`/documents/${document.id}`} className="flex items-center gap-1.5 text-sm text-soft underline-offset-4 hover:underline">
             <ArrowLeft size={15} aria-hidden className="shrink-0" /> Retour au document

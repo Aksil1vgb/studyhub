@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
+import { HistoryArrows } from '../../components/HistoryArrows'
 import { FormDialog } from '../../components/Dialog'
 import { TextField } from '../../components/Field'
 import { Menu } from '../../components/Menu'
@@ -174,7 +175,8 @@ function Chat({ details, status, retryStatus, subjects, courses, search, cloud, 
   useShowLatest(id, details?.messages)
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col px-5 pt-8 sm:px-10 md:min-h-dvh">
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col px-5 pt-3 sm:px-10 md:min-h-dvh">
+      <HistoryArrows className="mb-2" />
       <header className="mb-8 flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold text-balance wrap-anywhere">{conversation?.title ?? 'Assistant IA'}</h1>
         {conversation && <ConversationMenu conversation={conversation} />}

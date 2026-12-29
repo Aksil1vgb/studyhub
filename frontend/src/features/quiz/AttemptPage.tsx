@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
@@ -27,9 +28,13 @@ function Details({ attempt }: { attempt: QuizAttempt }) {
     <Page
       title={attempt.finishedAt ? 'Résultat du QCM' : 'QCM'}
       above={
-        <p className="mb-3 text-soft">
-          <Link to={`/cours/${attempt.courseId}/qcm`} className="underline-offset-4 hover:underline">
-            {course.data?.title ?? 'Retour au cours'}
+        <p className="mb-6">
+          <Link
+            to={`/cours/${attempt.courseId}/qcm`}
+            className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-md border border-line px-3.5 py-1.5 font-medium hover:bg-hover"
+          >
+            <ArrowLeft size={18} aria-hidden className="shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{course.data ? `Retour : ${course.data.title}` : 'Retour au cours'}</span>
           </Link>
         </p>
       }

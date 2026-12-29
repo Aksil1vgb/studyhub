@@ -111,9 +111,10 @@ it('envoie tous les choix cochés et continue sans corriger', async () => {
 
 it('montre le résultat par niveau et relance les erreurs', async () => {
   const done = attempt([corrected(1, [0]), corrected(2, null)], { finishedAt: '2026-12-24T10:05:00Z' })
-  const calls = stubApi({ 'GET /quiz/attempts/t': done, 'POST /courses/c/quiz/attempts': attempt([item(1)], { id: 'n' }) })
+  const calls = stubApi({ 'GET /quiz/attempts/t': done, 'GET /courses/c': { id: 'c', title: 'Mon cours' }, 'POST /courses/c/quiz/attempts': attempt([item(1)], { id: 'n' }) })
   const router = show('/qcm/t')
   expect(await screen.findByText('1 bonne réponse sur 2')).toBeVisible()
+  expect(await screen.findByRole('link', { name: 'Retour : Mon cours' })).toHaveAttribute('href', '/cours/c/qcm')
   expect(screen.getByText('Connaissances : 1 sur 2')).toBeVisible()
   expect(screen.getByText('Sans réponse')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Refaire mes erreurs' }))
