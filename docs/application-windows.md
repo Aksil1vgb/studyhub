@@ -30,6 +30,10 @@
 
 Le journal du dernier démarrage est dans `%LOCALAPPDATA%\StudyHub\demarrage.log`.
 
+## Limite connue : le contrôle intelligent des applications
+
+Windows 11 peut bloquer `StudyHub.exe` avec le message « Une stratégie de contrôle d'application a bloqué ce fichier ». Le programme n'est pas signé, et le contrôle intelligent des applications refuse les programmes inconnus sans signature reconnue. Windows ne propose pas d'exception pour un seul programme. `Demarrer.cmd` fonctionne toujours.
+
 ## La construire
 
 Avec MinGW-w64 (gcc 13 ou plus récent), `make`, `curl` et `unzip`. Le premier appel télécharge WebView2 depuis le dépôt de Microsoft.
