@@ -14,3 +14,7 @@ resultats*
 /livraisons/
 /sauvegardes/
 *.dump
+# Application Windows construite, à refaire depuis windows/.
+/application/
+/windows/bin/
+/windows/obj/

@@ -101,6 +101,7 @@ Pour arrêter : `Arreter.cmd`, ou `docker compose stop`. Tes données sont conse
 | Documents | PDFBox, Poppler, Tesseract (OCR en français et en anglais), LibreOffice |
 | Tests | JUnit, Testcontainers, WireMock, Vitest, Testing Library, Playwright, axe |
 | Installation | Docker Compose, trois conteneurs |
+| Application Windows | C#, .NET Framework 4.8 (Windows Forms), WebView2 |
 
 ## Architecture
 
@@ -126,6 +127,7 @@ Le trajet d'un document, de l'import à une réponse :
 |---|---|
 | `backend/` | Serveur, un package par domaine (`ingestion`, `search`, `assistant`, `quiz`, `exam`…). Les consignes données aux modèles sont dans `resources/prompts/` |
 | `frontend/` | Interface, un dossier par fonction. Les algorithmes des visuels sont dans `features/visuals/engine/` |
+| `windows/` | Application Windows : une icône qui démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans sa fenêtre. [Comment elle marche](docs/application-windows.md) |
 | `e2e/` | Parcours complets dans un navigateur, et mesures de la qualité de l'IA |
 | `docs/` | [Guide](docs/guide.md), [méthode](docs/methode.md), [décisions techniques](docs/decisions.md), [tests et sécurité](docs/rapport-tests-securite.md), [skills](docs/skills.md) |
 | `.claude/skills/`, `CLAUDE.md` | Les règles que l'IA suit quand elle travaille sur le projet |

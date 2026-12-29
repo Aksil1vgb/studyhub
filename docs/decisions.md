@@ -274,3 +274,16 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Trois modèles seulement | Mémoire mesurée avec un contexte de 8192 : 3,4 Go pour `qwen3.5:4b`, 6,2 Go pour `qwen3:8b`. Celle de `qwen3:14b` est estimée, et il n'a pas été essayé |
 | `qwen3.5:4b` conseillé sous 7,5 Go de mémoire graphique, `qwen3:8b` sinon | Seules les cartes NVIDIA sont reconnues. Pour les autres, la mémoire nécessaire est écrite à côté de chaque modèle |
 | Le choix se fait dans le script, pas dans l'application | Ollama est hors de Docker, et StudyHub ne télécharge jamais un modèle tout seul |
+
+## Application Windows
+
+| Choix | Raison |
+|---|---|
+| C# et .NET Framework 4.8 | Présents dans Windows 10 et 11 : rien à installer, et un programme de moins de 100 Ko |
+| WebView2 plutôt qu'Electron | Electron embarque un navigateur entier, plus de 100 Mo. WebView2 utilise celui de Windows |
+| L'application lance Docker, elle ne le remplace pas | Le serveur a besoin de PostgreSQL, de LibreOffice et de Tesseract, déjà réunis dans les conteneurs |
+| Ollama démarre à côté, sans bloquer | L'IA est facultative, et son démarrage prend parfois plus d'une minute |
+| Les images ne sont reconstruites que si les sources ont changé | Le démarrage est plus rapide, et marche sans internet |
+| Une question à la fermeture | Arrêter libère la mémoire, laisser tourner garde un import en cours. Seule la personne sait ce qu'elle préfère |
+| Docker Desktop n'est arrêté que si l'application l'a ouvert, et si aucun autre conteneur ne tourne | Il peut servir à un autre projet |
+| Le programme n'est pas signé | Un certificat est payant. Windows peut donc afficher un avertissement au premier lancement |

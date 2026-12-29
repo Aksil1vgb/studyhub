@@ -1,4 +1,6 @@
 ﻿# Démarre StudyHub : crée la configuration au premier lancement, puis ouvre l'application.
+# -ConfigurationSeule : s'arrête après la configuration. L'application Windows s'occupe du reste.
+param([switch]$ConfigurationSeule)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -23,6 +25,8 @@ if (-not (Test-Path .env)) {
     # Un téléchargement raté n'empêche pas de démarrer.
     & "$PSScriptRoot\modeles.ps1"
 }
+
+if ($ConfigurationSeule) { exit 0 }
 
 Write-Host "Démarrage de StudyHub. Le premier lancement télécharge les composants et peut prendre plusieurs minutes."
 docker compose up -d --build --wait
