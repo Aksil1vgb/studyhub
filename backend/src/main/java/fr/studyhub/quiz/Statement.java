@@ -19,8 +19,20 @@ final class Statement {
                     + "|\\b(?:ce|cet)\\s+(?:code|programme|extrait)\\b"
                     + "|\\b(?:figure|schéma|diagramme|listing|exemple)\\s+\\d+\\b",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
-    /** Signes qui montrent que la chose annoncée est écrite dans la phrase : « l'expression suivante : a + b ». */
-    private static final Pattern WRITTEN = Pattern.compile("[:{;`\\n]\\s*\\S");
+    /**
+     * La suite de l'annonce écrit la chose : « l'expression suivante : a + b », « que fait ce code ? int x = 0; ».
+     * Un bout de code ailleurs dans la phrase ne suffit pas : « dans le code suivant, que fait a.m(); ? ».
+     */
+    private static final Pattern WRITTEN = Pattern.compile("(?s)^[^,.?!:;\\n]{0,60}(?:[:\\n]\\s*[^\\s?].*|[?.]\\s*\\S.*[;{}=].*)");
+    /** « La classe A », « un objet de type B » : une classe d'exemple, qui n'existe que dans un code. */
+    private static final Pattern SAMPLE_CLASS = Pattern.compile(
+            "\\b(?:[Ll]a|[Ll]'|[Dd]e|[Uu]n)\\s*(?:classe|interface|type|objet)\\s+(?:de\\s+(?:la\\s+)?(?:type|classe)\\s+)?[A-Z]\\b(?!')",
+            Pattern.UNICODE_CHARACTER_CLASS);
+    /** La phrase décrit elle-même la classe d'exemple : « si la classe B hérite de A », « soit une classe A abstraite ». */
+    private static final Pattern DESCRIBED = Pattern.compile(
+            "\\b(?:hérit\\p{L}*|étend\\p{L}*|extends|implément\\p{L}*|implements|redéfini\\p{L}*|déclar\\p{L}*|défini\\p{L}*|contien\\p{L}*|"
+                    + "possèd\\p{L}*|sous-classe|(?:une|deux|trois)\\s+(?:classes?|interfaces?))\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
     private Statement() {
     }
@@ -44,6 +56,11 @@ final class Statement {
             return false;
         }
         Matcher shown = SHOWN.matcher(statement);
-        return shown.find() && !WRITTEN.matcher(statement).find();
+        while (shown.find()) {
+            if (!WRITTEN.matcher(statement.substring(shown.end())).find()) {
+                return true;
+            }
+        }
+        return SAMPLE_CLASS.matcher(statement).find() && !DESCRIBED.matcher(statement).find() && !statement.contains("{");
     }
 }

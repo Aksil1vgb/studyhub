@@ -107,8 +107,8 @@ class QuizWriter {
         this.ai = ai;
         this.jobs = jobs;
         this.store = store;
-        this.instructions = instructions("qcm-v2");
-        this.checkInstructions = instructions("qcm-verification-v2");
+        this.instructions = instructions("qcm-v3");
+        this.checkInstructions = instructions("qcm-verification-v3");
     }
 
     private static String instructions(String name) throws IOException {

@@ -312,3 +312,4 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Les cours qui ont déjà des questions ne sont pas cochés | Le premier besoin est de couvrir toute la matière |
 | Documents de cours validés seulement, ou à défaut tous les documents validés | Même choix que la fenêtre d'un seul cours |
 | La file n'est pas dans les sauvegardes | Restaurer une sauvegarde ne doit pas lancer des heures de calcul |
+| Un code annoncé doit suivre l'annonce, un bout de code ailleurs dans la phrase ne suffit pas | Mesuré avec qwen3:8b sur la 1.3.3 : 2 questions sur 9 parlaient encore d'un code absent sans être refusées |
