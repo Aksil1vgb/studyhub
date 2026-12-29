@@ -24,9 +24,13 @@ sealed class LaunchException : Exception
 sealed class Launcher
 {
     static readonly TimeSpan Short = TimeSpan.FromSeconds(15);
-    static readonly string DockerFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Docker", "Docker");
     static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    /// <summary>Docker Desktop s'installe pour tout l'ordinateur, ou pour une seule personne.</summary>
+    static readonly string[] DockerFolders =
+    {
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Docker", "Docker"),
+        Path.Combine(LocalAppData, "Programs", "DockerDesktop"),
+    };
 
     readonly string project;
     string docker = "docker";
@@ -77,7 +81,7 @@ sealed class Launcher
     async Task StartDocker()
     {
         Report(Step.Docker, StepState.Running, "Vérification…");
-        docker = Commands.Find("docker.exe", Path.Combine(DockerFolder, "resources", "bin", "docker.exe"))
+        docker = Commands.Find("docker.exe", DockerFolders.Select(f => Path.Combine(f, "resources", "bin", "docker.exe")).ToArray())
             ?? throw Fail(Step.Docker, "Docker Desktop n'est pas installé. Installe-le, puis réessaie.",
                 "https://www.docker.com/products/docker-desktop/");
 
@@ -106,8 +110,8 @@ sealed class Launcher
         dockerStartedHere = true;
         // La commande récente démarre Docker sans quitter cette fenêtre. Les anciennes versions ne la connaissent pas.
         if ((await Docker("desktop start --detach", TimeSpan.FromSeconds(30))).Ok) return;
-        var program = Path.Combine(DockerFolder, "Docker Desktop.exe");
-        if (!File.Exists(program)) throw Fail(Step.Docker, "Docker Desktop est introuvable. Ouvre-le toi-même, puis réessaie.");
+        var program = DockerFolders.Select(f => Path.Combine(f, "Docker Desktop.exe")).FirstOrDefault(File.Exists);
+        if (program == null) throw Fail(Step.Docker, "Docker Desktop est introuvable. Ouvre-le toi-même, puis réessaie.");
         Process.Start(new ProcessStartInfo(program) { UseShellExecute = true });
     }
 
