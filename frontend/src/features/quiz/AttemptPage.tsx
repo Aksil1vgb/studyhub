@@ -9,6 +9,7 @@ import { useStudyTime } from '../activity/activity'
 import { useCourse } from '../courses/courses'
 import { Choices } from './Choices'
 import { Correction } from './Correction'
+import { Statement } from './Statement'
 import { levelLabel, levels, MAX_COUNT, useAnswer, useAttempt, useFinish, useStartQuiz } from './quiz'
 
 export function AttemptPage() {
@@ -110,7 +111,9 @@ function Question({ attemptId, item, submitLabel, onAnswered }: QuestionProps) {
     <div ref={top} tabIndex={-1} className="outline-none">
       {corrected ? (
         <>
-          <h2 className="mb-6 text-xl leading-snug font-semibold whitespace-pre-wrap wrap-anywhere">{item.statement}</h2>
+          <h2 className="mb-6 text-xl leading-snug font-semibold whitespace-pre-wrap wrap-anywhere">
+            <Statement>{item.statement}</Statement>
+          </h2>
           <Correction item={item} />
         </>
       ) : (
@@ -184,7 +187,9 @@ function Result({ attempt }: { attempt: QuizAttempt }) {
             <p className="text-sm text-soft">
               Question {item.number}, {levelLabel(item.level).toLowerCase()}
             </p>
-            <h3 className="mt-1 mb-4 text-lg font-semibold whitespace-pre-wrap wrap-anywhere">{item.statement}</h3>
+            <h3 className="mt-1 mb-4 text-lg font-semibold whitespace-pre-wrap wrap-anywhere">
+              <Statement>{item.statement}</Statement>
+            </h3>
             <Correction item={item} />
           </li>
         ))}

@@ -39,7 +39,7 @@ export function QuestionDialog({ courseId, question, onClose }: { courseId: stri
           </option>
         ))}
       </SelectField>
-      <TextArea label="Question" value={statement} error={fields.statement} onChange={(event) => setStatement(event.target.value)} />
+      <TextArea label="Question" hint="Pour ajouter du code, place-le entre deux lignes ```." value={statement} error={fields.statement} onChange={(event) => setStatement(event.target.value)} />
       <p className="text-soft">Coche chaque choix juste. S’il y en a plusieurs, il faudra tous les trouver.</p>
       <ol className="divide-y divide-line">
         {choices.map(({ key, text, correct, explanation }, index) => (

@@ -292,3 +292,11 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Une question à la fermeture | Arrêter libère la mémoire, laisser tourner garde un import en cours. Seule la personne sait ce qu'elle préfère |
 | Docker Desktop n'est arrêté que si l'application l'a ouvert, et si aucun autre conteneur ne tourne | Il peut servir à un autre projet |
 | Le programme n'est pas signé | Un certificat est payant. Windows peut donc afficher un avertissement au premier lancement |
+
+## Version 1.3.3 : code absent des questions de QCM
+
+| Choix | Raison |
+|---|---|
+| Le modèle recopie le code ou les données dans un champ à part, ajouté à l'énoncé entre deux lignes ``` | Rien ne lui demandait ce code : « Dans le code suivant » s'enregistrait seul. Dans l'énoncé, il suit la question partout, sans changer la base ni les sauvegardes |
+| Une question qui annonce un code, un tableau ou une figure sans l'écrire est refusée par une règle, avant la vérification | La vérification relit les pages : elle voyait le code que la personne ne voit pas, et trouvait donc la réponse |
+| Le code est affiché tel quel, jamais exécuté | Même règle que pour tout texte d'un modèle |

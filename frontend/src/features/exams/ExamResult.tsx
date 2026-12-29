@@ -11,6 +11,7 @@ import { skillLabel } from '../progress/progress'
 import { Rate } from '../progress/Rate'
 import { Correction } from '../quiz/Correction'
 import { levelLabel } from '../quiz/quiz'
+import { Statement } from '../quiz/Statement'
 import { SourceDetails } from '../study/SourceDetails'
 import { useEvaluate } from './exams'
 
@@ -133,7 +134,9 @@ export function ExamResult({ exam }: { exam: Exam }) {
               <p className="text-sm text-soft">
                 {item.question ? `Question ${item.number}, ${levelLabel(item.question.level).toLowerCase()}` : `Exercice ${item.number}`}, {item.course}
               </p>
-              <h3 className="mt-1 mb-4 text-lg font-semibold whitespace-pre-wrap wrap-anywhere">{item.question?.statement ?? item.exercise?.title}</h3>
+              <h3 className="mt-1 mb-4 text-lg font-semibold whitespace-pre-wrap wrap-anywhere">
+                {item.question ? <Statement>{item.question.statement}</Statement> : item.exercise?.title}
+              </h3>
               {item.question ? <Correction item={item.question} /> : <Exercise examId={summary.id} item={item} />}
             </li>
           ))}

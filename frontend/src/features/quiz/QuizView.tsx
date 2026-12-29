@@ -11,7 +11,8 @@ import type { QuizAttemptSummary, QuizLevel, QuizQuestion } from '../../lib/type
 import { SourceDetails } from '../study/SourceDetails'
 import { WriteButton, WritingDialog, WritingProgress } from '../study/Writing'
 import { QuestionDialog } from './QuestionDialog'
-import { levelLabel, levels, MAX_COUNT, useAbandon, useDeleteQuestion, useDiscardQuestion, useQuestions, useQuiz, useStartQuiz, type QuizOverview } from './quiz'
+import { Statement } from './Statement'
+import { levelLabel, levels, MAX_COUNT, useAbandon, useDeleteQuestion, useDiscardQuestion, useQuestions, useQuiz, useStartQuiz, withoutCode, type QuizOverview } from './quiz'
 
 export function QuizView({ courseId }: { courseId: string }) {
   const quiz = useQuiz(courseId)
@@ -200,7 +201,9 @@ function Questions({ courseId }: { courseId: string }) {
           <li key={question.id} className="flex items-start gap-3 py-3">
             <details className="min-w-0 flex-1">
               <summary className="cursor-pointer rounded-md">
-                <span className="font-medium wrap-anywhere">{question.statement}</span>
+                <span className="font-medium wrap-anywhere whitespace-pre-wrap">
+                  <Statement>{question.statement}</Statement>
+                </span>
                 <span className="block text-sm text-soft">
                   {levelLabel(question.level)}
                   {question.discarded && ', écartée'}
@@ -217,7 +220,7 @@ function Questions({ courseId }: { courseId: string }) {
               <SourceDetails {...question} />
             </details>
             <Menu
-              label={`Actions pour la question « ${question.statement} »`}
+              label={`Actions pour la question « ${withoutCode(question.statement)} »`}
               items={[
                 { label: 'Modifier', onSelect: () => setEdited(question) },
                 { label: question.discarded ? 'Reprendre' : 'Écarter', onSelect: () => discard.mutate({ id: question.id, discarded: !question.discarded }) },

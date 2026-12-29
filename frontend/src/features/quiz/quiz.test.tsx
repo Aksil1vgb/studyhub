@@ -85,6 +85,16 @@ it('corrige chaque réponse aussitôt, sans rien dévoiler avant', async () => {
   expect(screen.getByText('1 question sans réponse comptera comme fausse.')).toBeVisible()
 })
 
+it('affiche le code d’une question à part, sans ses marques', async () => {
+  const statement = 'Que vaut y ?\n\n```\nint y = 1;\n  y++;\n```'
+  stubApi({ 'GET /quiz/attempts/t': attempt([item(1, { statement })]) })
+  show('/qcm/t')
+  const code = await screen.findByText(/int y = 1;/)
+  expect(code.tagName).toBe('CODE')
+  expect(code.textContent).toBe('int y = 1;\n  y++;')
+  expect(screen.getByRole('group')).not.toHaveTextContent('```')
+})
+
 it('envoie tous les choix cochés et continue sans corriger', async () => {
   const start = attempt([item(1, { multiple: true }), item(2)], { immediate: false })
   const calls = stubApi({

@@ -11,6 +11,11 @@ export const levels: { value: QuizLevel; label: string }[] = [
 ]
 export const levelLabel = (level: QuizLevel) => levels.find((l) => l.value === level)?.label ?? level
 
+/** Code d'un énoncé, entre deux lignes ```. */
+export const CODE = /\n*^```.*\n([\s\S]*?)\n?^```[ \t]*$\n*/m
+
+export const withoutCode = (statement: string) => statement.split(CODE).filter((_, i) => i % 2 === 0).join(' ').trim()
+
 /** Plus grand nombre de questions d'une série. */
 export const MAX_COUNT = 50
 

@@ -152,6 +152,23 @@ class QuizTest {
     }
 
     @Test
+    void montreLeCodeDontParleLaQuestion() throws Exception {
+        var complete = new java.util.HashMap<>(proposed("Dans le code suivant, que vaut y ?", CITATION, "un quantum", "une page", "un tube"));
+        complete.put("code", "```java\nList‹Integer› l;\n  int y = 1;\n```");
+        propose(proposed("Dans le code suivant, que contient z ?", CITATION, "a", "b", "c"), complete);
+        for (String letter : List.of("A", "B", "C")) {
+            stream(FREE, "$.messages[1].content", "int y = 1;.*" + letter + "\\. un quantum", "RÉPONSE : " + letter);
+        }
+        write(validated("ordonnancement.pdf"));
+        send(get("/api/courses/" + course + "/quiz/questions"), "").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].statement")
+                        .value("Dans le code suivant, que vaut y ?\n\n```\nList<Integer> l;\n  int y = 1;\n```"));
+        // La question sans son code n'est même pas soumise à la vérification.
+        ollama.verify(0, postRequestedFor(urlEqualTo("/api/chat")).withRequestBody(FREE)
+                .withRequestBody(matchingJsonPath("$.messages[1].content", WireMock.containing("que contient z"))));
+    }
+
+    @Test
     void signaleUneVerificationInutilisable() throws Exception {
         propose(proposed("Que donne le tourniquet ?", CITATION, "un quantum", "une page", "un tube"));
         stream(FREE, "$.model", ".*", "Je ne sais pas.");

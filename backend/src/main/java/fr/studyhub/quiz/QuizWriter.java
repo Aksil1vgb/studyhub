@@ -63,7 +63,7 @@ class QuizWriter {
     record Reply(List<Candidate> questions) {
     }
 
-    record Candidate(Niveau niveau, String question, List<CandidateChoice> choix, int page, String citation) {
+    record Candidate(Niveau niveau, String question, String code, List<CandidateChoice> choix, int page, String citation) {
     }
 
     record CandidateChoice(String texte, boolean juste, String explication) {
@@ -79,6 +79,7 @@ class QuizWriter {
     }
 
     private static final int MAX_STATEMENT = 600;
+    private static final int MAX_CODE = 1500;
     private static final int MAX_CHOICE = 300;
     private static final int MAX_EXPLANATION = 500;
 
@@ -89,7 +90,7 @@ class QuizWriter {
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS | Pattern.DOTALL);
 
     private static final Map<String, Object> QUESTIONS = object("questions", array(object(
-            "niveau", oneOf("CONNAISSANCE", "COMPREHENSION", "APPLICATION", "RAISONNEMENT"), "question", TEXT,
+            "niveau", oneOf("CONNAISSANCE", "COMPREHENSION", "APPLICATION", "RAISONNEMENT"), "question", TEXT, "code", TEXT,
             "choix", array(object("texte", TEXT, "explication", TEXT, "juste", BOOLEAN)), "page", NUMBER, "citation", TEXT)));
     /** Dernière ligne de la vérification. */
     private static final Pattern VERDICT = Pattern.compile("R[ÉE]PONSE\\s*:\\W*(AUCUNE|[A-E](?:\\W+(?:ET\\W+)?[A-E])*)\\W*$",
@@ -105,8 +106,8 @@ class QuizWriter {
         this.ai = ai;
         this.jobs = jobs;
         this.store = store;
-        this.instructions = instructions("qcm-v1");
-        this.checkInstructions = instructions("qcm-verification-v1");
+        this.instructions = instructions("qcm-v2");
+        this.checkInstructions = instructions("qcm-verification-v2");
     }
 
     private static String instructions(String name) throws IOException {
@@ -151,7 +152,9 @@ class QuizWriter {
     private String known(UUID ownerId, UUID courseId, CourseMaterial.Reading reading) {
         List<String> known = store.list(ownerId, courseId).stream()
                 .filter(question -> question.source() != null && reading.contains(question.source()))
-                .map(question -> "- " + harmless(question.statement())).toList();
+                // Sans son code, une ancienne question n'était pas utilisable : elle peut revenir complète.
+                .filter(question -> !Statement.incomplete(question.statement()))
+                .map(question -> "- " + harmless(Statement.withoutCode(question.statement()))).toList();
         return known.isEmpty() ? "" : "\nQuestions déjà écrites, à ne pas reprendre même autrement :\n" + String.join("\n", known) + "\n";
     }
 
@@ -167,11 +170,18 @@ class QuizWriter {
                 .collect(Collectors.toSet());
         List<Draft> drafts = new ArrayList<>();
         for (Candidate candidate : reply.questions()) {
-            String statement = clean(candidate.question());
+            String question = clean(candidate.question());
+            String code = Statement.unfenced(clean(candidate.code()));
             List<Choice> choices = candidate.choix() == null ? List.of() : new ArrayList<>(candidate.choix().stream()
                     .map(c -> new Choice(clean(c.texte()), c.juste(), clean(c.explication()))).toList());
-            if (candidate.niveau() == null || statement.isEmpty() || statement.length() > MAX_STATEMENT || !usable(choices)) {
+            if (candidate.niveau() == null || question.isEmpty() || question.length() > MAX_STATEMENT
+                    || code.length() > MAX_CODE || !usable(choices)) {
                 tally.add(Outcome.MALFORMED);
+                continue;
+            }
+            String statement = Statement.of(question, code);
+            if (Statement.incomplete(statement)) {
+                tally.add(Outcome.INCOMPLETE);
                 continue;
             }
             Optional<Source> source = reading.cited(candidate.page(), candidate.citation());

@@ -1,4 +1,5 @@
 import type { QuizItem } from '../../lib/types'
+import { Statement } from './Statement'
 
 interface Props {
   item: Pick<QuizItem, 'statement' | 'multiple' | 'choices'>
@@ -11,7 +12,9 @@ interface Props {
 export function Choices({ item, chosen, onChange }: Props) {
   return (
     <fieldset>
-      <legend className="mb-2 text-xl leading-snug font-semibold whitespace-pre-wrap wrap-anywhere">{item.statement}</legend>
+      <legend className="mb-2 text-xl leading-snug font-semibold whitespace-pre-wrap wrap-anywhere">
+        <Statement>{item.statement}</Statement>
+      </legend>
       <p className="mb-4 text-soft">{item.multiple ? 'Plusieurs choix sont justes : il faut tous les trouver.' : 'Un seul choix est juste.'}</p>
       <div className="space-y-2">
         {item.choices.map(({ text }, index) => (
