@@ -11,6 +11,8 @@
     "dev": "vite",
     "prebuild": "node scripts/copier-pdfjs.mjs",
     "build": "tsc -b && vite build",
+    "prebuild:phone": "node scripts/copier-pdfjs.mjs",
+    "build:phone": "tsc -b && vite build --mode phone --outDir dist-phone",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run"

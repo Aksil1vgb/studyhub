@@ -2,6 +2,7 @@ import { ChartNoAxesColumn, FileText, GalleryVerticalEnd, House, Library, LogOut
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useSignOut } from '../features/auth/auth'
+import { phone } from '../lib/phone'
 
 const pages = [
   { to: '/', label: 'Tableau de bord', short: 'Accueil', Icon: House },
@@ -9,12 +10,12 @@ const pages = [
   { to: '/cours', label: 'Mes cours', short: 'Cours', Icon: FileText },
   { to: '/revisions', label: 'Révisions du jour', short: 'Réviser', Icon: GalleryVerticalEnd },
   { to: '/examens', label: 'Examens blancs', short: 'Examens', Icon: Timer },
-  { to: '/assistant', label: 'Assistant IA', short: 'Assistant', Icon: MessagesSquare },
+  { to: '/assistant', label: 'Assistant IA', short: 'Assistant', Icon: MessagesSquare, computer: true },
   { to: '/statistiques', label: 'Statistiques', short: 'Suivi', Icon: ChartNoAxesColumn },
   { to: '/parametres', label: 'Paramètres', short: 'Réglages', Icon: Settings },
-]
+].filter((page) => !(phone && page.computer))
 
-const item = 'flex min-h-11 items-center justify-center gap-3 rounded-md px-3 hover:bg-hover max-md:min-w-[3.6rem] max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:px-0 max-md:text-xs md:justify-start'
+const item = 'flex min-h-11 items-center justify-center gap-3 rounded-md px-3 hover:bg-hover max-md:min-w-[3.1rem] max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:px-0 max-md:text-xs md:justify-start'
 
 export function Layout({ username }: { username: string }) {
   const signOut = useSignOut()
@@ -38,16 +39,18 @@ export function Layout({ username }: { username: string }) {
             </NavLink>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={() => signOut.mutate()}
-          disabled={signOut.isPending}
-          aria-label={`Se déconnecter (${username})`}
-          className="flex min-h-11 items-center gap-3 rounded-md px-3 text-soft max-md:px-2 hover:bg-hover hover:text-ink"
-        >
-          <LogOut size={19} aria-hidden />
-          <span className="max-md:hidden">Se déconnecter</span>
-        </button>
+        {!phone && (
+          <button
+            type="button"
+            onClick={() => signOut.mutate()}
+            disabled={signOut.isPending}
+            aria-label={`Se déconnecter (${username})`}
+            className="flex min-h-11 items-center gap-3 rounded-md px-3 text-soft max-md:px-2 hover:bg-hover hover:text-ink"
+          >
+            <LogOut size={19} aria-hidden />
+            <span className="max-md:hidden">Se déconnecter</span>
+          </button>
+        )}
       </aside>
       <main id="contenu" tabIndex={-1} className="min-w-0 outline-none">
         <Outlet />

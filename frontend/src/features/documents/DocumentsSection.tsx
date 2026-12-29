@@ -10,6 +10,7 @@ import { CourseReview } from '../analysis/CourseReview'
 import { DocumentActions } from './DocumentActions'
 import { acceptedFiles, describeDocument, documentRoles, useDocuments } from './documents'
 import { ImportDialog } from './ImportDialog'
+import { phone } from '../../lib/phone'
 
 const icons = { PDF: FileText, DOCX: FileText, PPTX: Presentation, TXT: ScrollText, MARKDOWN: ScrollText }
 
@@ -46,9 +47,11 @@ export function DocumentsSection({ courseId }: { courseId: string }) {
         <h2 id="documents" className="text-xl font-semibold">
           Documents
         </h2>
-        <Button variant="primary" onClick={() => input.current?.click()}>
-          <Upload size={18} aria-hidden /> Importer des documents
-        </Button>
+        {!phone && (
+          <Button variant="primary" onClick={() => input.current?.click()}>
+            <Upload size={18} aria-hidden /> Importer des documents
+          </Button>
+        )}
         <input
           ref={input}
           type="file"
@@ -69,8 +72,7 @@ export function DocumentsSection({ courseId }: { courseId: string }) {
       {documents.isError && <LoadError error={documents.error} retry={() => void documents.refetch()} />}
       {documents.data?.length === 0 && (
         <p className="max-w-prose text-soft">
-          Choisis tes fichiers, ou dépose-les ici : PDF, DOCX, PPTX, TXT ou Markdown, 200 Mo au maximum par fichier. Ils restent sur ton
-          ordinateur.
+          {phone ? 'Aucun document dans ce cours.' : 'Choisis tes fichiers, ou dépose-les ici : PDF, DOCX, PPTX, TXT ou Markdown, 200 Mo au maximum par fichier. Ils restent sur ton ordinateur.'}
         </p>
       )}
       <CourseReview courseId={courseId} analyses={analyses} />

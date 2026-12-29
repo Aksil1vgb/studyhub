@@ -9,6 +9,7 @@ import { Empty, LoadError, Loading, Page } from '../../components/Page'
 import type { MenuItem } from '../../components/Menu'
 import { errorMessage } from '../../lib/api'
 import { count } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { Chapter, Course, Outline } from '../../lib/types'
 import { useDocumentCounts } from '../documents/documents'
 import { StatusBar } from '../progress/parts'
@@ -60,27 +61,29 @@ function SubjectOutline({ outline }: { outline: Outline }) {
         </div>
       }
       actions={
-        <>
-          {!subject.archived && courses.length > 0 && (
-            <Button onClick={() => setDialog({ type: 'quiz' })}>
-              <Sparkles size={18} aria-hidden /> Préparer les QCM
+        !phone && (
+          <>
+            {!subject.archived && courses.length > 0 && (
+              <Button onClick={() => setDialog({ type: 'quiz' })}>
+                <Sparkles size={18} aria-hidden /> Préparer les QCM
+              </Button>
+            )}
+            <Button onClick={() => setDialog({ type: 'chapter' })}>Ajouter un chapitre</Button>
+            <Button variant="primary" onClick={() => setDialog({ type: 'course', chapterId: null })}>
+              <Plus size={18} aria-hidden /> Ajouter un cours
             </Button>
-          )}
-          <Button onClick={() => setDialog({ type: 'chapter' })}>Ajouter un chapitre</Button>
-          <Button variant="primary" onClick={() => setDialog({ type: 'course', chapterId: null })}>
-            <Plus size={18} aria-hidden /> Ajouter un cours
-          </Button>
-          <SubjectActions subject={subject} onRemoved={() => void navigate('/matieres')} />
-        </>
+            <SubjectActions subject={subject} onRemoved={() => void navigate('/matieres')} />
+          </>
+        )
       }
     >
       {isEmpty ? (
         <Empty title="Aucun cours pour l’instant">
-          Ajoute directement un cours, ou commence par les chapitres si ton enseignement en a. Tu pourras tout réorganiser ensuite.
+          {phone ? 'Les cours s’ajoutent sur l’ordinateur.' : 'Ajoute directement un cours, ou commence par les chapitres si ton enseignement en a. Tu pourras tout réorganiser ensuite.'}
         </Empty>
       ) : (
         <>
-          {!subject.archived && <PreparationStatus />}
+          {!subject.archived && !phone && <PreparationStatus />}
           {!subject.archived && <SubjectProgress subjectId={subject.id} />}
           <CourseBoard outline={outline} onAddCourse={(chapterId) => setDialog({ type: 'course', chapterId })} />
         </>
@@ -209,7 +212,7 @@ function ChapterSection({ group, chapter, chapters, onAddCourse, step, onArrange
             ))}
           </ul>
         </SortableContext>
-        {chapter && (
+        {chapter && !phone && (
           <Button variant="quiet" className="px-2!" onClick={onAddCourse} aria-label={`Ajouter un cours dans ${chapter.title}`}>
             <Plus size={16} aria-hidden /> Ajouter un cours
           </Button>
@@ -235,14 +238,16 @@ function CourseRow({ course, chapters, moves }: { course: Course; chapters: Chap
         {course.description && <span className="block truncate text-sm text-soft">{course.description}</span>}
         {facts.length > 0 && <span className="block text-sm text-soft">{facts.join(', ')}</span>}
       </Link>
-      <span
-        {...listeners}
-        aria-hidden
-        title={`Déplacer ${course.title}`}
-        className="grid size-10 touch-none cursor-grab! place-items-center rounded-md text-soft hover:bg-hover hover:text-ink"
-      >
-        <GripVertical size={18} aria-hidden />
-      </span>
+      {!phone && (
+        <span
+          {...listeners}
+          aria-hidden
+          title={`Déplacer ${course.title}`}
+          className="grid size-10 touch-none cursor-grab! place-items-center rounded-md text-soft hover:bg-hover hover:text-ink"
+        >
+          <GripVertical size={18} aria-hidden />
+        </span>
+      )}
       <CourseActions course={course} chapters={chapters} extraItems={moves} />
     </li>
   )

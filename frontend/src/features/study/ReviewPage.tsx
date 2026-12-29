@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Empty, LoadError, Loading, Page } from '../../components/Page'
 import { errorMessage } from '../../lib/api'
 import { count, longDay } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { Rating, ReviewQuestion } from '../../lib/types'
 import { useStudyTime } from '../activity/activity'
 import { useCourses } from '../courses/courses'
@@ -141,9 +142,11 @@ function Question({ question: { card, days }, onRated, onEdited }: QuestionProps
               {errorMessage(review.error)}
             </p>
           )}
-          <Button variant="quiet" className="mt-6 -ml-3.5" onClick={() => setEditing(true)}>
-            Modifier cette carte
-          </Button>
+          {!phone && (
+            <Button variant="quiet" className="mt-6 -ml-3.5" onClick={() => setEditing(true)}>
+              Modifier cette carte
+            </Button>
+          )}
           {editing && <CardDialog courseId={card.courseId} card={card} onClose={() => setEditing(false)} onSaved={onEdited} />}
         </>
       )}

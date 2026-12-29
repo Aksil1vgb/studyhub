@@ -9,6 +9,7 @@ import { Empty, LoadError, Loading, Page } from '../../components/Page'
 import { dragAnnouncements, dragInstructions, useDragSensors } from '../../lib/drag'
 import { errorMessage } from '../../lib/api'
 import { count } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { Subject } from '../../lib/types'
 import { PreparationStatus } from '../quiz/PreparationStatus'
 import { colorValue, SubjectIcon } from './appearance'
@@ -31,12 +32,12 @@ export function SubjectsPage() {
           <Link to={archived ? '/matieres' : '/matieres?archives'} className="px-2 py-2 text-soft underline-offset-4 hover:text-ink hover:underline">
             {archived ? 'Matières actives' : 'Archives'}
           </Link>
-          {!archived && (
+          {!archived && !phone && (
             <Link to="/ranger" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line px-3.5 font-medium whitespace-nowrap hover:bg-hover">
               <FolderInput size={18} aria-hidden /> Ranger de nouveaux cours
             </Link>
           )}
-          {!archived && (
+          {!archived && !phone && (
             <Button variant="primary" onClick={() => setCreating(true)}>
               <Plus size={18} aria-hidden /> Nouvelle matière
             </Button>
@@ -44,7 +45,7 @@ export function SubjectsPage() {
         </>
       }
     >
-      {!archived && <PreparationStatus />}
+      {!archived && !phone && <PreparationStatus />}
       {subjects.isPending ? (
         <Loading />
       ) : subjects.isError ? (
@@ -53,8 +54,8 @@ export function SubjectsPage() {
         archived ? (
           <Empty title="Aucune matière archivée">Archive une matière terminée pour alléger ta liste sans perdre ses cours.</Empty>
         ) : (
-          <Empty title="Commence par une matière">
-            Crée une matière pour chaque enseignement de ton programme, puis ajoute ses chapitres et ses cours. Tu peux aussi déposer tes fichiers dans « Ranger de nouveaux cours » : l’IA locale propose l’organisation.
+          <Empty title={phone ? 'Aucune matière' : 'Commence par une matière'}>
+            {phone ? 'Les matières se créent sur l’ordinateur. Mets ensuite tes cours à jour depuis les réglages.' : 'Crée une matière pour chaque enseignement de ton programme, puis ajoute ses chapitres et ses cours. Tu peux aussi déposer tes fichiers dans « Ranger de nouveaux cours » : l’IA locale propose l’organisation.'}
           </Empty>
         )
       ) : archived ? (
@@ -117,15 +118,17 @@ function SortableRow({ subject }: { subject: Subject }) {
       <Row
         subject={subject}
         handle={
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={`Déplacer ${subject.name}`}
-            className="grid size-10 touch-none cursor-grab! place-items-center rounded-md text-soft hover:bg-hover hover:text-ink"
-          >
-            <GripVertical size={18} aria-hidden />
-          </button>
+          !phone && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`Déplacer ${subject.name}`}
+              className="grid size-10 touch-none cursor-grab! place-items-center rounded-md text-soft hover:bg-hover hover:text-ink"
+            >
+              <GripVertical size={18} aria-hidden />
+            </button>
+          )
         }
       />
     </li>

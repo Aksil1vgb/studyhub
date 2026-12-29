@@ -2,6 +2,7 @@
 target/
 node_modules/
 dist/
+dist-phone/
 test-results/
 playwright-report/
 .idea/
@@ -20,3 +21,6 @@ resultats*
 /windows/*.o
 /windows/*.res
 /windows/*.exe
+# Application Android construite, voir docs/android.md. La clé de signature ne va jamais dans Git.
+/android/build/
+*.keystore

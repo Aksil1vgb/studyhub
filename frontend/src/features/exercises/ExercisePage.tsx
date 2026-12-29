@@ -9,6 +9,7 @@ import { LoadError, Loading, Page } from '../../components/Page'
 import { errorMessage } from '../../lib/api'
 import { Draft, draftStatus, useDraft } from '../../lib/draft'
 import { dateTime, pageRange } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { BackgroundJob, Exercise, ExerciseAttempt } from '../../lib/types'
 import { useStudyTime } from '../activity/activity'
 import { reflow } from '../analysis/analysis'
@@ -140,14 +141,16 @@ function Working({ exercise, attempt }: { exercise: Exercise; attempt: ExerciseA
             Voir la correction
           </Button>
         )}
-        <Button
-          disabled={empty || review.start.isPending || reviewing?.running}
-          onClick={async () => {
-            if (await draft.flush()) review.start.mutate(undefined)
-          }}
-        >
-          <Sparkles size={18} aria-hidden /> Faire relire ma réponse
-        </Button>
+        {!phone && (
+          <Button
+            disabled={empty || review.start.isPending || reviewing?.running}
+            onClick={async () => {
+              if (await draft.flush()) review.start.mutate(undefined)
+            }}
+          >
+            <Sparkles size={18} aria-hidden /> Faire relire ma réponse
+          </Button>
+        )}
         {hasHint && !hint && (
           <Button disabled={step.isPending} onClick={() => step.mutate('hint')}>
             <Lightbulb size={18} aria-hidden /> Voir un indice
@@ -189,6 +192,7 @@ function Working({ exercise, attempt }: { exercise: Exercise; attempt: ExerciseA
 /** Propose de faire rédiger ce qui manque. */
 function Guide({ exercise: { id, hasHint, correction, guiding } }: { exercise: Exercise }) {
   const { start } = useExerciseJob(id, 'guide')
+  if (phone) return correction ? null : <p className="text-soft">Cet exercice n’a pas de correction. Tu peux en préparer une sur l’ordinateur.</p>
   if (guiding?.running || (correction && (correction !== 'TEACHER' || hasHint))) return null
   return (
     <div className="space-y-3 border-t border-line pt-5">

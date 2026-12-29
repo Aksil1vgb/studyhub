@@ -6,6 +6,7 @@ import { SelectField, TextArea } from '../../components/Field'
 import { Menu } from '../../components/Menu'
 import { LoadError, Loading } from '../../components/Page'
 import { ApiError, errorMessage } from '../../lib/api'
+import { phone } from '../../lib/phone'
 import type { SummaryPoint, SummarySection } from '../../lib/types'
 import { reflow } from '../analysis/analysis'
 import { SourceDetails } from './SourceDetails'
@@ -38,9 +39,11 @@ function Content({ courseId, summary: { points, writing } }: { courseId: string;
           disabled={writing?.running ?? false}
           onClick={() => setDialog('write')}
         />
-        <Button onClick={() => setDialog('add')}>
-          <Plus size={18} aria-hidden /> Ajouter un point
-        </Button>
+        {!phone && (
+          <Button onClick={() => setDialog('add')}>
+            <Plus size={18} aria-hidden /> Ajouter un point
+          </Button>
+        )}
       </div>
       <WritingProgress courseId={courseId} material="summary" job={writing} />
       {failure && (
@@ -50,7 +53,7 @@ function Content({ courseId, summary: { points, writing } }: { courseId: string;
       )}
       {points.length === 0 && !writing?.running && (
         <p className="max-w-prose text-soft">
-          Ce cours n’a pas encore de synthèse. StudyHub peut la rédiger d’après tes documents validés, et tu peux aussi écrire tes propres points.
+          Ce cours n’a pas encore de synthèse. {phone ? 'Prépare-la sur l’ordinateur, puis mets tes cours à jour.' : 'StudyHub peut la rédiger d’après tes documents validés, et tu peux aussi écrire tes propres points.'}
         </p>
       )}
       <div className="max-w-3xl space-y-10">

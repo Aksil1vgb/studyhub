@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_engine">StudyHub a besoin d’un moteur web plus récent. Ouvre le Play Store, cherche « Android System WebView » et « Chrome », mets-les à jour, puis relance StudyHub.</string>
+    <string name="broken_engine">Le moteur web du téléphone s’arrête sans cesse. Redémarre le téléphone, puis mets à jour « Android System WebView » et « Chrome » dans le Play Store. Tes données sont intactes.</string>
+</resources>

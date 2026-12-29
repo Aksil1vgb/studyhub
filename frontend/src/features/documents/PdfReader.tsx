@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
+import { phone } from '../../lib/phone'
 import { enterFullscreen, Slideshow } from './Slideshow'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
@@ -148,7 +149,7 @@ export default function PdfReader({ url, initialPage, onPage, target }: Props) {
           loading={<p className="p-10 text-soft">Ouverture du PDF…</p>}
           error={
             <p role="alert" className="max-w-prose p-6 sm:p-10">
-              Ce PDF ne peut pas être affiché ici. Essaie de l’ouvrir dans un onglet, ou télécharge l’original depuis le menu.
+              {phone ? 'Ce PDF ne peut pas être affiché sur le téléphone.' : 'Ce PDF ne peut pas être affiché ici. Essaie de l’ouvrir dans un onglet, ou télécharge l’original depuis le menu.'}
             </p>
           }
           externalLinkTarget="_blank"

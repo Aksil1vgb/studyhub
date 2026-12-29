@@ -1,5 +1,6 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { phone } from '../lib/phone'
 
 export interface MenuItem {
   label: string
@@ -8,7 +9,18 @@ export interface MenuItem {
   disabled?: boolean
 }
 
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+interface Props {
+  label: string
+  items: MenuItem[]
+  /** Ces actions existent aussi sur le téléphone. Les autres se font sur l'ordinateur. */
+  onPhone?: boolean
+}
+
+export function Menu({ onPhone = false, ...props }: Props) {
+  return phone && !onPhone ? null : <OpenableMenu {...props} />
+}
+
+function OpenableMenu({ label, items }: Omit<Props, 'onPhone'>) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)

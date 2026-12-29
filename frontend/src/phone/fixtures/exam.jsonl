@@ -1,0 +1,3 @@
+{"id": "21b6954c-1562-47d7-ba79-85b7c172cac5", "title": "Examen 1", "minutes": 60, "owner_id": "823f483f-1ed9-4d25-b123-acae4b063217", "started_at": "2026-12-29T14:52:11.985544+00:00", "finished_at": "2026-12-29T14:52:12.136146+00:00"}
+{"id": "ad580a49-09a2-4071-8961-d952113bf808", "title": "Examen 0.5", "minutes": 60, "owner_id": "823f483f-1ed9-4d25-b123-acae4b063217", "started_at": "2026-12-29T14:52:12.204037+00:00", "finished_at": "2026-12-29T14:52:12.381514+00:00"}
+{"id": "853626c0-c7f3-494a-b156-cd51e9ec4a24", "title": "Examen 0.5", "minutes": 60, "owner_id": "823f483f-1ed9-4d25-b123-acae4b063217", "started_at": "2026-12-29T14:52:12.435233+00:00", "finished_at": null}

@@ -42,7 +42,7 @@ export function NoteEditor({ note, onClose }: { note: Note; onClose: () => void 
         <Button variant="quiet" aria-pressed={preview} onClick={() => setPreview(!preview)}>
           {preview ? 'Modifier' : 'Aperçu'}
         </Button>
-        <Menu label="Actions pour la note" items={[{ label: 'Supprimer', danger: true, onSelect: () => setDeleting(true) }]} />
+        <Menu onPhone label="Actions pour la note" items={[{ label: 'Supprimer', danger: true, onSelect: () => setDeleting(true) }]} />
       </div>
       {status === 'failed' && (
         <div role="alert" className="space-y-2">

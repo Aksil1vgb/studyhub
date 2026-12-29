@@ -128,6 +128,7 @@ Le trajet d'un document, de l'import à une réponse :
 | `backend/` | Serveur, un package par domaine (`ingestion`, `search`, `assistant`, `quiz`, `exam`…). Les consignes données aux modèles sont dans `resources/prompts/` |
 | `frontend/` | Interface, un dossier par fonction. Les algorithmes des visuels sont dans `features/visuals/engine/` |
 | `windows/` | Application Windows en C, bloquée sur certains PC faute de signature : elle démarre Docker Desktop, Ollama et StudyHub, puis l'affiche dans sa fenêtre. [Comment elle marche](docs/application-windows.md) |
+| `android/` | Application Android hors ligne. [Comment elle marche](docs/android.md) |
 | `e2e/` | Parcours complets dans un navigateur, et mesures de la qualité de l'IA |
 | `docs/` | [Guide](docs/guide.md), [méthode](docs/methode.md), [décisions techniques](docs/decisions.md), [tests et sécurité](docs/rapport-tests-securite.md), [skills](docs/skills.md) |
 | `.claude/skills/`, `CLAUDE.md` | Les règles que l'IA suit quand elle travaille sur le projet |

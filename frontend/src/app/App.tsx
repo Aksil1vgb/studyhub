@@ -20,17 +20,26 @@ import { AttemptPage } from '../features/quiz/AttemptPage'
 import { ReviewPage } from '../features/study/ReviewPage'
 import { SubjectsPage } from '../features/subjects/SubjectsPage'
 import { SortingPage } from '../features/sorting/SortingPage'
+import { phone } from '../lib/phone'
 import { Layout } from './Layout'
 
 // Le lecteur de PDF et les dessins sont lourds : ils ne se chargent qu'à l'ouverture.
 const DocumentPage = lazy(() => import('../features/documents/DocumentPage'))
 const AnalysisPage = lazy(() => import('../features/analysis/AnalysisPage'))
+const PhoneWelcome = lazy(() => import('../phone/Import').then((m) => ({ default: m.Welcome })))
 const VisualPage = lazy(() => import('../features/visuals/VisualPage'))
 
 export function App() {
   const status = useAuthStatus()
   if (status.isPending) return <Loading />
   if (status.isError) return <LoadError error={status.error} retry={() => void status.refetch()} />
+  if (!status.data.username && phone) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <PhoneWelcome />
+      </Suspense>
+    )
+  }
   if (!status.data.username) return <AuthPage key={String(status.data.initialized)} initialized={status.data.initialized} />
   return <SignedIn username={status.data.username} />
 }

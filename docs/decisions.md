@@ -313,3 +313,16 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Documents de cours validés seulement, ou à défaut tous les documents validés | Même choix que la fenêtre d'un seul cours |
 | La file n'est pas dans les sauvegardes | Restaurer une sauvegarde ne doit pas lancer des heures de calcul |
 | Un code annoncé doit suivre l'annonce, un bout de code ailleurs dans la phrase ne suffit pas | Mesuré avec qwen3:8b sur la 1.3.3 : 2 questions sur 9 parlaient encore d'un code absent sans être refusées |
+
+## Application Android
+
+| Choix | Raison |
+|---|---|
+| Aucun serveur sur le téléphone ni sur Internet : un moteur en TypeScript répond à la place de l'API | Les cours doivent s'ouvrir sans réseau et ordinateur éteint. Rien ne devient accessible à d'autres |
+| Même interface React, avec quelques conditions `phone` | Une seconde interface en Kotlin demanderait de tout écrire et corriger deux fois |
+| Les cours arrivent par la sauvegarde ZIP existante | Son format est déjà testé, et l'ordinateur n'a rien à changer. Une synchronisation par le réseau demanderait d'ouvrir StudyHub |
+| Les changements du téléphone sont gardés à part de la copie | Une nouvelle copie remplace la précédente sans rien perdre |
+| La date de révision d'une carte est recalculée depuis toutes ses révisions | Celles des deux appareils s'additionnent, sans conflit |
+| Pas d'IA | Choix de la personne le 29 décembre 2026 : tout doit marcher hors ligne |
+| Java et une WebView, sans bibliothèque | Quatre classes suffisent. L'application pèse 3 Mo |
+| Aucune permission, sauvegarde Android désactivée | Les cours ne quittent pas le téléphone |

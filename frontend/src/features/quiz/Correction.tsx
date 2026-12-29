@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { errorMessage } from '../../lib/api'
+import { phone } from '../../lib/phone'
 import type { QuizItem } from '../../lib/types'
 import { SourceDetails } from '../study/SourceDetails'
 import { useDiscardQuestion } from './quiz'
@@ -47,9 +48,11 @@ export function Correction({ item }: { item: QuizItem }) {
           ) : (
             <>
               Les explications sont de l’IA et peuvent se tromper : le passage du cours fait foi.
-              <Button variant="quiet" className="px-2! text-sm" disabled={discard.isPending} onClick={() => discard.mutate({ id: questionId, discarded: true })}>
-                Écarter cette question
-              </Button>
+              {!phone && (
+                <Button variant="quiet" className="px-2! text-sm" disabled={discard.isPending} onClick={() => discard.mutate({ id: questionId, discarded: true })}>
+                  Écarter cette question
+                </Button>
+              )}
             </>
           )}
         </p>

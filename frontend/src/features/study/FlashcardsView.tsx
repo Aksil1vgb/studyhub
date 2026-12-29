@@ -6,6 +6,7 @@ import { Menu } from '../../components/Menu'
 import { LoadError, Loading } from '../../components/Page'
 import { errorMessage } from '../../lib/api'
 import { count, localDay, longDay } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { Flashcard } from '../../lib/types'
 import { CardDialog } from './CardDialog'
 import { SourceDetails } from './SourceDetails'
@@ -43,9 +44,11 @@ function Content({ courseId, cards, writing }: { courseId: string } & Cards) {
       )}
       <div className="mb-6 flex flex-wrap gap-2">
         <WriteButton label="Proposer des cartes" primary={cards.length === 0} disabled={writing?.running ?? false} onClick={() => setDialog('write')} />
-        <Button onClick={() => setDialog('add')}>
-          <Plus size={18} aria-hidden /> Nouvelle carte
-        </Button>
+        {!phone && (
+          <Button onClick={() => setDialog('add')}>
+            <Plus size={18} aria-hidden /> Nouvelle carte
+          </Button>
+        )}
       </div>
       <WritingProgress courseId={courseId} material="flashcards" job={writing} />
       {failure && (
@@ -55,11 +58,14 @@ function Content({ courseId, cards, writing }: { courseId: string } & Cards) {
       )}
       {cards.length === 0 && !writing?.running && (
         <p className="max-w-prose text-soft">
-          Ce cours n’a pas encore de cartes. L’IA locale peut t’en proposer d’après tes documents validés, et tu peux écrire les tiennes.
+          Ce cours n’a pas encore de cartes. {phone ? 'Prépare-les sur l’ordinateur, puis mets tes cours à jour.' : 'L’IA locale peut t’en proposer d’après tes documents validés, et tu peux écrire les tiennes.'}
         </p>
       )}
       <div className="max-w-3xl space-y-10">
-        {proposed.length > 0 && (
+        {proposed.length > 0 && phone && (
+          <p className="text-soft">{count(proposed.length, 'carte proposée attend', 'cartes proposées attendent')} ton tri sur l’ordinateur.</p>
+        )}
+        {proposed.length > 0 && !phone && (
           <section aria-labelledby="cartes-a-trier">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="cartes-a-trier" className="text-xl font-semibold">
@@ -121,7 +127,7 @@ function Content({ courseId, cards, writing }: { courseId: string } & Cards) {
             </ul>
           </section>
         )}
-        {rejected.length > 0 && (
+        {rejected.length > 0 && !phone && (
           <div>
             <Button variant="quiet" className="-ml-3" aria-expanded={showRejected} onClick={() => setShowRejected(!showRejected)}>
               {showRejected ? 'Masquer' : 'Afficher'} {count(rejected.length, 'carte écartée', 'cartes écartées')}

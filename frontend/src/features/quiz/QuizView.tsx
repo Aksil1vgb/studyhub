@@ -7,6 +7,7 @@ import { Menu } from '../../components/Menu'
 import { LoadError, Loading } from '../../components/Page'
 import { errorMessage } from '../../lib/api'
 import { count, dateTime } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { QuizAttemptSummary, QuizLevel, QuizQuestion } from '../../lib/types'
 import { SourceDetails } from '../study/SourceDetails'
 import { WriteButton, WritingDialog, WritingProgress } from '../study/Writing'
@@ -30,25 +31,29 @@ function Content({ courseId, questions, mistakes, attempts, writing }: { courseI
     <div className="max-w-3xl">
       <div className="mb-6 flex flex-wrap gap-2">
         <WriteButton label="Préparer des questions" primary={total === 0} disabled={writing?.running ?? false} onClick={() => setDialog('write')} />
-        <Button onClick={() => setDialog('add')}>
-          <Plus size={18} aria-hidden /> Nouvelle question
-        </Button>
+        {!phone && (
+          <Button onClick={() => setDialog('add')}>
+            <Plus size={18} aria-hidden /> Nouvelle question
+          </Button>
+        )}
       </div>
       <WritingProgress courseId={courseId} material="quiz" job={writing} />
       {total === 0 && !writing?.running && (
         <p className="max-w-prose text-soft">
-          Ce cours n’a pas encore de questions. L’IA locale peut en préparer d’après tes documents validés, et tu peux écrire les tiennes.
+          Ce cours n’a pas encore de questions. {phone ? 'Prépare-les sur l’ordinateur, puis mets tes cours à jour.' : 'L’IA locale peut en préparer d’après tes documents validés, et tu peux écrire les tiennes.'}
         </p>
       )}
       <div className="space-y-12">
         {total > 0 && <Start courseId={courseId} questions={questions} mistakes={mistakes} />}
         {attempts.length > 0 && <History attempts={attempts} />}
-        <section aria-label="Gestion des questions">
-          <Button variant="quiet" className="-ml-3.5" aria-expanded={managing} onClick={() => setManaging(!managing)}>
-            {managing ? 'Masquer les questions' : 'Gérer les questions'}
-          </Button>
-          {managing && <Questions courseId={courseId} />}
-        </section>
+        {!phone && (
+          <section aria-label="Gestion des questions">
+            <Button variant="quiet" className="-ml-3.5" aria-expanded={managing} onClick={() => setManaging(!managing)}>
+              {managing ? 'Masquer les questions' : 'Gérer les questions'}
+            </Button>
+            {managing && <Questions courseId={courseId} />}
+          </section>
+        )}
       </div>
       {dialog === 'write' && <WritingDialog courseId={courseId} material="quiz" again={total > 0} onClose={close} />}
       {dialog === 'add' && <QuestionDialog courseId={courseId} question={null} onClose={close} />}

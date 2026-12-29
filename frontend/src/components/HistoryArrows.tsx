@@ -1,9 +1,14 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 import { Button } from './Button'
+import { phone } from '../lib/phone'
 
-/** Flèches de l'historique : la fenêtre ouverte par l'icône n'a pas celles du navigateur. */
-export function HistoryArrows({ className = '' }: { className?: string }) {
+/** Flèches de l'historique : la fenêtre ouverte par l'icône n'a pas celles du navigateur. Le téléphone a son propre bouton de retour. */
+export function HistoryArrows({ className }: { className?: string }) {
+  return phone ? null : <Arrows className={className} />
+}
+
+function Arrows({ className = '' }: { className?: string }) {
   const navigate = useNavigate()
   // Relit l'historique à chaque changement de page.
   useLocation()

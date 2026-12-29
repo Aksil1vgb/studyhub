@@ -1,15 +1,18 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type SubmitEvent } from 'react'
+import { lazy, Suspense, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
-import { Page } from '../../components/Page'
+import { Loading, Page } from '../../components/Page'
 import { api, ApiError, errorMessage } from '../../lib/api'
 import { BackupSection } from '../backup/BackupSection'
 import { applyTheme, readTheme, type ThemeChoice } from '../../lib/theme'
+import { phone } from '../../lib/phone'
+
+const PhoneUpdate = lazy(() => import('../../phone/Import').then((m) => ({ default: m.UpdateSection })))
 
 const themes: { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: 'Comme Windows' },
+  { value: 'system', label: phone ? 'Comme le téléphone' : 'Comme Windows' },
   { value: 'light', label: 'Clair' },
   { value: 'dark', label: 'Sombre' },
 ]
@@ -37,30 +40,44 @@ export function SettingsPage() {
             </label>
           ))}
         </fieldset>
-        <section aria-labelledby="ia">
-          <h2 id="ia" className="mb-3 text-xl font-semibold">
-            Intelligence artificielle
-          </h2>
-          <p className="mb-3">
-            Les modèles fonctionnent sur ton ordinateur. Rien n’est envoyé sur Internet, sauf si tu ajoutes une IA en ligne et que tu autorises un cours.
-          </p>
-          <ul className="space-y-2">
-            <li>
-              <Link to="/parametres/modeles" className="text-primary underline underline-offset-4">
-                Choisir et comparer les modèles
-              </Link>
-            </li>
-            <li>
-              <Link to="/parametres/ia-en-ligne" className="text-primary underline underline-offset-4">
-                IA en ligne, facultative
-              </Link>
-            </li>
-          </ul>
-        </section>
-        <BackupSection />
-        <PasswordForm />
+        {phone ? (
+          <Suspense fallback={<Loading />}>
+            <PhoneUpdate />
+          </Suspense>
+        ) : (
+          <ComputerSettings />
+        )}
       </div>
     </Page>
+  )
+}
+
+function ComputerSettings() {
+  return (
+    <>
+      <section aria-labelledby="ia">
+        <h2 id="ia" className="mb-3 text-xl font-semibold">
+          Intelligence artificielle
+        </h2>
+        <p className="mb-3">
+          Les modèles fonctionnent sur ton ordinateur. Rien n’est envoyé sur Internet, sauf si tu ajoutes une IA en ligne et que tu autorises un cours.
+        </p>
+        <ul className="space-y-2">
+          <li>
+            <Link to="/parametres/modeles" className="text-primary underline underline-offset-4">
+              Choisir et comparer les modèles
+            </Link>
+          </li>
+          <li>
+            <Link to="/parametres/ia-en-ligne" className="text-primary underline underline-offset-4">
+              IA en ligne, facultative
+            </Link>
+          </li>
+        </ul>
+      </section>
+      <BackupSection />
+      <PasswordForm />
+    </>
   )
 }
 

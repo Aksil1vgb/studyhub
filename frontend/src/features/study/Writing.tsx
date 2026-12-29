@@ -2,6 +2,7 @@ import { Sparkles } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { errorMessage } from '../../lib/api'
 import { count } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { BackgroundJob } from '../../lib/types'
 import { DocumentsDialog } from './DocumentsDialog'
 import { useStopWriting, useWrite, type Material } from './study'
@@ -111,6 +112,7 @@ export function WritingProgress({ courseId, material, job }: { courseId: string;
 }
 
 export function WriteButton({ label, primary, disabled, onClick }: { label: string; primary: boolean; disabled: boolean; onClick: () => void }) {
+  if (phone) return null
   return (
     <Button variant={primary ? 'primary' : 'secondary'} disabled={disabled} onClick={onClick}>
       <Sparkles size={18} aria-hidden /> {label}

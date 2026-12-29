@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { SelectField } from '../../components/Field'
 import { LoadError, Loading } from '../../components/Page'
 import { count, dateTime } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { ExerciseLine } from '../../lib/types'
 import { DocumentsDialog } from '../study/DocumentsDialog'
 import { WriteButton, WritingDialog, WritingProgress } from '../study/Writing'
@@ -39,18 +40,20 @@ function Content({ courseId, exercises, writing }: { courseId: string } & Exerci
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Button variant={kept.length ? 'secondary' : 'primary'} onClick={() => setDialog('collect')}>
-          <FileSearch size={18} aria-hidden /> Récupérer mes exercices
-        </Button>
-        <WriteButton label="Inventer des exercices" primary={false} disabled={writing?.running ?? false} onClick={() => setDialog('write')} />
-        <Button onClick={() => setDialog('compute')}>
-          <Calculator size={18} aria-hidden /> Exercice calculé
-        </Button>
-        <Button onClick={() => setDialog('add')}>
-          <Plus size={18} aria-hidden /> Nouvel exercice
-        </Button>
-      </div>
+      {!phone && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          <Button variant={kept.length ? 'secondary' : 'primary'} onClick={() => setDialog('collect')}>
+            <FileSearch size={18} aria-hidden /> Récupérer mes exercices
+          </Button>
+          <WriteButton label="Inventer des exercices" primary={false} disabled={writing?.running ?? false} onClick={() => setDialog('write')} />
+          <Button onClick={() => setDialog('compute')}>
+            <Calculator size={18} aria-hidden /> Exercice calculé
+          </Button>
+          <Button onClick={() => setDialog('add')}>
+            <Plus size={18} aria-hidden /> Nouvel exercice
+          </Button>
+        </div>
+      )}
       {collect.data && (
         <p role="status" className="mb-6 max-w-prose rounded-lg bg-panel p-4">
           {collect.data.added || collect.data.corrections
@@ -62,7 +65,7 @@ function Content({ courseId, exercises, writing }: { courseId: string } & Exerci
       {kept.length === 0 ? (
         !writing?.running && (
           <p className="max-w-prose text-soft">
-            Ce cours n’a pas encore d’exercices. StudyHub peut récupérer ceux de tes TD et annales, mot pour mot, avec la correction de l’enseignant si tu l’as importée.
+            Ce cours n’a pas encore d’exercices. {phone ? 'Prépare-les sur l’ordinateur, puis mets tes cours à jour.' : 'StudyHub peut récupérer ceux de tes TD et annales, mot pour mot, avec la correction de l’enseignant si tu l’as importée.'}
           </p>
         )
       ) : (

@@ -1,3 +1,4 @@
+import { phone } from './phone'
 import { readSse, type SseEvent } from './sse'
 
 /** Erreur renvoyée par l'API, avec un message affichable tel quel. */
@@ -21,6 +22,15 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 /** `body` : un formulaire, une archive ZIP (Blob), ou toute valeur à convertir en JSON. */
 async function request(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+  const response = phone ? await (await import('../phone/server')).respond(method, path, body) : await send(method, path, body, signal)
+  if (!response.ok) {
+    const problem = ((await readJson(response)) ?? {}) as { detail?: string; errors?: Record<string, string> }
+    throw new ApiError(response.status, problem.detail ?? defaultMessage(response.status), problem.errors)
+  }
+  return response
+}
+
+async function send(method: Method, path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const isRaw = body instanceof FormData || body instanceof Blob
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json, text/plain, text/event-stream' }
   // Pour un formulaire, le navigateur écrit lui-même l'en-tête, qui contient un séparateur.
@@ -30,18 +40,12 @@ async function request(method: Method, path: string, body?: unknown, signal?: Ab
   const token = csrfToken()
   if (method !== 'GET' && token) headers['X-XSRF-TOKEN'] = token
 
-  let response: Response
   try {
-    response = await fetch(`/api${path}`, { method, headers, body: body === undefined || isRaw ? body : JSON.stringify(body), signal })
+    return await fetch(`/api${path}`, { method, headers, body: body === undefined || isRaw ? body : JSON.stringify(body), signal })
   } catch (error) {
     if (signal?.aborted) throw error
     throw new ApiError(0, 'StudyHub ne répond pas. Vérifie que l’application est démarrée.')
   }
-  if (!response.ok) {
-    const problem = ((await readJson(response)) ?? {}) as { detail?: string; errors?: Record<string, string> }
-    throw new ApiError(response.status, problem.detail ?? defaultMessage(response.status), problem.errors)
-  }
-  return response
 }
 
 async function readJson(response: Response): Promise<unknown> {

@@ -12,6 +12,7 @@ import { NotesPanel } from '../notes/NotesPanel'
 import { DocumentActions } from './DocumentActions'
 import { DocumentView } from './DocumentView'
 import { isText, pdfUrl, useDocument, useReadingLog } from './documents'
+import { phone } from '../../lib/phone'
 
 export default function DocumentPage() {
   const { documentId = '' } = useParams()
@@ -43,7 +44,7 @@ function Reader({ document, page }: { document: CourseDocument; page: number }) 
           </Link>
           <h1 className="truncate text-lg font-semibold">{document.title}</h1>
         </div>
-        {!isText(document) && (
+        {!isText(document) && !phone && (
           <a
             href={pdfUrl(document.id)}
             target="_blank"

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 import { api, apiText } from '../../lib/api'
 import { count, fileSize, searchable } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { CourseDocument, DocumentRole } from '../../lib/types'
 import { organisationKey, useOrganisationMutation } from '../subjects/subjects'
 
@@ -104,9 +105,10 @@ export function uploadDocument(courseId: string, file: File, role: DocumentRole)
 export const fileUrl = (id: string) => `/api/documents/${id}/file`
 
 /** PDF à afficher : l'original, ou la conversion d'un DOCX ou d'un PPTX. */
-export const pdfUrl = (id: string) => `/api/documents/${id}/pdf`
+export const pdfUrl = (id: string) => (phone ? `/fichiers/${id}` : `/api/documents/${id}/pdf`)
 
-export const isText = ({ format }: CourseDocument) => format === 'TXT' || format === 'MARKDOWN'
+/** Sur le téléphone, un DOCX ou un PPTX s'affiche en texte seul : sa conversion en PDF reste sur l'ordinateur. */
+export const isText = ({ format }: CourseDocument) => format === 'TXT' || format === 'MARKDOWN' || (phone && format !== 'PDF')
 
 export function download(id: string) {
   window.location.assign(`${fileUrl(id)}?download=true`)

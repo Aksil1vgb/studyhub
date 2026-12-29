@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Empty, LoadError, Loading, Page } from '../../components/Page'
 import { count, dateTime } from '../../lib/format'
+import { phone } from '../../lib/phone'
 import type { Course, CourseDocument, Subject } from '../../lib/types'
 import { useAnalyses } from '../analysis/analysis'
 import { useBackupStatus } from '../backup/backup'
@@ -42,6 +43,13 @@ export function DashboardPage() {
 }
 
 function Welcome({ onCreate }: { onCreate: () => void }) {
+  if (phone) {
+    return (
+      <Page title="Tableau de bord">
+        <Empty title="Aucune matière">La sauvegarde copiée est vide. Ajoute tes cours sur l’ordinateur, puis mets-les à jour depuis les réglages.</Empty>
+      </Page>
+    )
+  }
   return (
     <Page title="Tableau de bord">
       <Empty
@@ -185,7 +193,7 @@ function BackupReminder({ hasContent }: { hasContent: boolean }) {
   const status = useBackupStatus()
   // Instant figé à l'ouverture de la page : l'affichage ne doit pas dépendre du moment du rendu.
   const [now] = useState(() => Date.now())
-  if (!status.data || !hasContent) return null
+  if (phone || !status.data || !hasContent) return null
   const last = status.data.lastBackupAt
   const days = last ? Math.floor((now - Date.parse(last)) / 86_400_000) : null
   if (days !== null && days < BACKUP_REMINDER_DAYS) return null

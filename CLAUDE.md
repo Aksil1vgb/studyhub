@@ -1,6 +1,6 @@
 # StudyHub
 
-Application web locale de révision. Backend Spring Boot (`backend/`), interface React (`frontend/`), parcours Playwright (`e2e/`).
+Application web locale de révision. Backend Spring Boot (`backend/`), interface React (`frontend/`), parcours Playwright (`e2e/`). Application Android hors ligne (`android/` et `frontend/src/phone/`) : lis `docs/android.md`, car elle recopie des règles du serveur.
 
 - Avant de modifier le code, charge le skill du domaine (`docs/skills.md`) et lis `docs/decisions.md`.
 - Livraison par livraison : Accyl valide chaque rendu avant la suivante.

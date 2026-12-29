@@ -7,6 +7,7 @@ import type { Visual } from '../../lib/types'
 import { WriteButton, WritingDialog, WritingProgress } from '../study/Writing'
 import { VisualDialog } from './VisualDialog'
 import { kindLabel, useVisuals, type VisualList } from './visuals'
+import { phone } from '../../lib/phone'
 
 export function VisualsView({ courseId }: { courseId: string }) {
   const visuals = useVisuals(courseId)
@@ -27,9 +28,11 @@ function Content({ courseId, visuals, writing }: { courseId: string } & VisualLi
     <div className="max-w-3xl">
       <div className="mb-6 flex flex-wrap gap-2">
         <WriteButton label="Chercher ce qui se visualise" primary={!kept.length} disabled={writing?.running ?? false} onClick={() => setDialog('write')} />
-        <Button onClick={() => setDialog('add')}>
-          <Plus size={18} aria-hidden /> Nouveau visuel
-        </Button>
+        {!phone && (
+          <Button onClick={() => setDialog('add')}>
+            <Plus size={18} aria-hidden /> Nouveau visuel
+          </Button>
+        )}
       </div>
       <WritingProgress courseId={courseId} material="visuals" job={writing} />
       {kept.length > 0 ? (
@@ -37,8 +40,10 @@ function Content({ courseId, visuals, writing }: { courseId: string } & VisualLi
       ) : (
         !writing?.running && (
           <p className="max-w-prose text-soft">
-            Rien à visualiser pour l’instant. Ajoute un automate, une expression régulière, un graphe, des processus à ordonnancer, une courbe, une figure, un schéma ou le lien d’une vidéo, ou laisse l’IA locale chercher
-            dans ton cours ce qui se comprend mieux en image.
+            Rien à visualiser pour l’instant.{' '}
+            {phone
+              ? 'Prépare des visuels sur l’ordinateur, puis mets tes cours à jour.'
+              : 'Ajoute un automate, une expression régulière, un graphe, des processus à ordonnancer, une courbe, une figure, un schéma ou le lien d’une vidéo, ou laisse l’IA locale chercher dans ton cours ce qui se comprend mieux en image.'}
           </p>
         )
       )}
