@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { LoadError, Loading, Page } from '../../components/Page'
 import { errorMessage } from '../../lib/api'
@@ -46,8 +46,12 @@ function Details({ attempt }: { attempt: QuizAttempt }) {
 
 function Running({ attempt }: { attempt: QuizAttempt }) {
   const { items, immediate } = attempt
-  // Une série reprise continue à la première question sans réponse.
-  const [index, setIndex] = useState(() => Math.max(0, items.findIndex((i) => !i.chosen)))
+  // La question est dans l'adresse : revenir du cours la retrouve. Sans elle, la série reprend à la première question sans réponse.
+  const [params, setParams] = useSearchParams()
+  const [first] = useState(() => Math.max(0, items.findIndex((i) => !i.chosen)))
+  const asked = items.findIndex((i) => String(i.number) === params.get('question'))
+  const index = asked < 0 ? first : asked
+  const setIndex = (next: number) => void setParams({ question: String(items[next]?.number) }, { replace: true, preventScrollReset: true })
   const finish = useFinish(attempt.id)
   const item = items[index]
   if (!item) return null
@@ -64,7 +68,7 @@ function Running({ attempt }: { attempt: QuizAttempt }) {
         item={item}
         submitLabel={immediate ? 'Valider' : last ? 'Enregistrer' : 'Enregistrer et continuer'}
         onAnswered={() => {
-          if (!immediate && !last) setIndex(index + 1)
+          setIndex(immediate || last ? index : index + 1)
         }}
       />
       <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -119,7 +123,7 @@ function Question({ attemptId, item, submitLabel, onAnswered }: QuestionProps) {
           <h2 className="mb-6 text-xl leading-snug font-semibold whitespace-pre-wrap wrap-anywhere">
             <Statement>{item.statement}</Statement>
           </h2>
-          <Correction item={item} />
+          <Correction item={item} quizUrl={`/qcm/${attemptId}?question=${item.number}`} />
         </>
       ) : (
         <form onSubmit={submit}>
@@ -143,6 +147,13 @@ function Result({ attempt }: { attempt: QuizAttempt }) {
   const navigate = useNavigate()
   const start = useStartQuiz(attempt.courseId)
   const { items } = attempt
+  // Retour du cours : la correction reprend à la question quittée.
+  const { hash } = useLocation()
+  const left = useRef<HTMLLIElement>(null)
+  // Des accolades : dans Chrome, scrollIntoView rend une promesse, que React prendrait pour un nettoyage.
+  useEffect(() => {
+    left.current?.scrollIntoView()
+  }, [])
   const right = items.filter((i) => i.correct).length
   // Une question supprimée ne peut plus être posée.
   const again = items.filter((i) => i.questionId)
@@ -188,14 +199,14 @@ function Result({ attempt }: { attempt: QuizAttempt }) {
       <h2 className="mt-12 text-xl font-semibold">Correction</h2>
       <ol className="divide-y divide-line">
         {items.map((item) => (
-          <li key={item.number} className="py-6">
+          <li key={item.number} id={`question-${item.number}`} ref={hash === `#question-${item.number}` ? left : undefined} className="py-6">
             <p className="text-sm text-soft">
               Question {item.number}, {levelLabel(item.level).toLowerCase()}
             </p>
             <h3 className="mt-1 mb-4 text-lg font-semibold whitespace-pre-wrap wrap-anywhere">
               <Statement>{item.statement}</Statement>
             </h3>
-            <Correction item={item} />
+            <Correction item={item} quizUrl={`/qcm/${attempt.id}#question-${item.number}`} />
           </li>
         ))}
       </ol>

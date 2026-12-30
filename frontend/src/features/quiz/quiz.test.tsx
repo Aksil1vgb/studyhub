@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { QuizAttempt, QuizItem, QuizQuestion } from '../../lib/types'
+import DocumentPage from '../documents/DocumentPage'
 import { AttemptPage } from './AttemptPage'
 import { QuizView } from './QuizView'
 
@@ -46,7 +47,11 @@ function stubApi(replies: Record<string, unknown>) {
 }
 function show(path: string) {
   const router = createMemoryRouter(
-    [{ path: '/qcm/:attemptId', element: <AttemptPage /> }, { path: '/cours', element: <QuizView courseId="c" /> }],
+    [
+      { path: '/qcm/:attemptId', element: <AttemptPage /> },
+      { path: '/cours', element: <QuizView courseId="c" /> },
+      { path: '/documents/:documentId', element: <DocumentPage /> },
+    ],
     { initialEntries: [path] },
   )
   render(
@@ -62,6 +67,52 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
 })
 afterEach(() => vi.unstubAllGlobals())
+vi.mock('../documents/DocumentView', () => ({ DocumentView: () => null }))
+
+const source = { documentId: 'd', title: 'Diapos 1', pageStart: 72, pageEnd: 72, section: '', excerpt: 'Un extrait.' }
+const openDocument = async (summary: HTMLElement) => {
+  await userEvent.click(summary)
+  await userEvent.click(screen.getByRole('link', { name: 'Ouvrir le document à cette page' }))
+}
+
+it('revient du document à la question quittée', async () => {
+  stubApi({
+    'GET /quiz/attempts/t': attempt([corrected(1, [0]), { ...corrected(2, [0]), source }, item(3)]),
+    'GET /analyses': [], 'GET /documents/d': { id: 'd', courseId: 'c', title: 'Diapos 1', kind: 'COURSE', pageCount: 72, lastPage: 1 },
+  })
+  const router = show('/qcm/t')
+  // La première question sans réponse est la troisième.
+  await userEvent.click(await screen.findByRole('button', { name: 'Précédente' }))
+  await openDocument(screen.getByText(/Diapos 1, page 72/))
+  await userEvent.click(await screen.findByRole('link', { name: 'Retour au QCM' }))
+  expect(await screen.findByText(/^Question 2 sur 3/)).toBeVisible()
+  // La flèche « en arrière » mène au document, puis à la même question.
+  await act(() => router.navigate(-2))
+  expect(await screen.findByText(/^Question 2 sur 3/)).toBeVisible()
+})
+
+it('revient à la correction de la question dans une série finie', async () => {
+  const scroll = vi.fn()
+  HTMLElement.prototype.scrollIntoView = scroll
+  stubApi({
+    'GET /quiz/attempts/t': attempt([corrected(1, [0]), { ...corrected(2, [0]), source }], { finishedAt: '2026-12-24T10:05:00Z' }),
+    'GET /analyses': [], 'GET /documents/d': { id: 'd', courseId: 'c', title: 'Diapos 1', kind: 'COURSE', pageCount: 72, lastPage: 1 },
+  })
+  show('/qcm/t')
+  const summary = await screen.findByText(/Diapos 1, page 72/)
+  expect(scroll).not.toHaveBeenCalled()
+  await openDocument(summary)
+  await userEvent.click(await screen.findByRole('link', { name: 'Retour au QCM' }))
+  expect(await screen.findByText('2 bonnes réponses sur 2')).toBeVisible()
+  expect(scroll.mock.contexts[0]).toHaveTextContent('Question 2')
+})
+
+it('n’affiche pas ce retour quand le document est ouvert depuis le cours', async () => {
+  stubApi({ 'GET /analyses': [], 'GET /documents/d': { id: 'd', courseId: 'c', title: 'Diapos 1', kind: 'COURSE', pageCount: 72, lastPage: 1 } })
+  show('/documents/d')
+  expect(await screen.findByRole('heading', { name: 'Diapos 1' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Retour au QCM' })).toBeNull()
+})
 
 it('corrige chaque réponse aussitôt, sans rien dévoiler avant', async () => {
   const calls = stubApi({

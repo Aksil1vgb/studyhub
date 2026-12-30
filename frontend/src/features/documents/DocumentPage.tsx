@@ -1,6 +1,6 @@
 import { ArrowLeft, ExternalLink, NotebookPen } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { HistoryArrows } from '../../components/HistoryArrows'
 import { LoadError, Loading, useDocumentTitle } from '../../components/Page'
@@ -26,6 +26,8 @@ export default function DocumentPage() {
 
 function Reader({ document, page }: { document: CourseDocument; page: number }) {
   const navigate = useNavigate()
+  // Le document a été ouvert depuis la correction d'une question.
+  const { quizUrl } = (useLocation().state ?? {}) as { quizUrl?: string }
   const course = useCourse(document.courseId)
   const [notesOpen, setNotesOpen] = useState(false)
   const courseUrl = `/cours/${document.courseId}`
@@ -35,7 +37,15 @@ function Reader({ document, page }: { document: CourseDocument; page: number }) 
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-dvh">
-      <header className="flex items-center gap-2 border-b border-line px-3 py-2 sm:px-5">
+      <header className="flex flex-wrap items-center gap-2 sm:flex-nowrap border-b border-line px-3 py-2 sm:px-5">
+        {quizUrl && (
+          <Link
+            to={quizUrl}
+            className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3.5 font-medium text-on-primary hover:opacity-90 sm:order-1 sm:w-auto"
+          >
+            <ArrowLeft size={18} aria-hidden /> Retour au QCM
+          </Link>
+        )}
         <HistoryArrows />
         <div className="min-w-0 flex-1">
           <Link to={courseUrl} className="flex items-center gap-1.5 text-sm text-soft underline-offset-4 hover:underline">

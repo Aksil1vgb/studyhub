@@ -4,8 +4,16 @@ import type { StudyOrigin, StudySource } from '../../lib/types'
 import { reflow } from '../analysis/analysis'
 import { originText } from './study'
 
+interface SourceDetailsProps {
+  origin: StudyOrigin
+  edited: boolean
+  source: StudySource | null
+  /** Question du QCM à retrouver depuis le document. */
+  quizUrl?: string
+}
+
 /** Origine d'un contenu, avec le passage à vérifier quand il vient d'un document. */
-export function SourceDetails({ origin, edited, source }: { origin: StudyOrigin; edited: boolean; source: StudySource | null }) {
+export function SourceDetails({ origin, edited, source, quizUrl }: SourceDetailsProps) {
   const text = originText({ origin, edited })
   if (!source) return <p className="text-sm text-soft">{text}.</p>
   return (
@@ -17,7 +25,11 @@ export function SourceDetails({ origin, edited, source }: { origin: StudyOrigin;
         {source.section && <p className="text-soft wrap-anywhere">{source.section}</p>}
         <blockquote className="whitespace-pre-wrap wrap-anywhere">{reflow(source.excerpt)}</blockquote>
         {source.documentId ? (
-          <Link to={`/documents/${source.documentId}?page=${source.pageStart}`} className="inline-block text-primary underline underline-offset-4">
+          <Link
+            to={`/documents/${source.documentId}?page=${source.pageStart}`}
+            state={quizUrl && { quizUrl }}
+            className="inline-block text-primary underline underline-offset-4"
+          >
             Ouvrir le document à cette page
           </Link>
         ) : (

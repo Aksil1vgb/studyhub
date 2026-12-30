@@ -345,3 +345,11 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Seuls les documents absents du téléphone sont envoyés, et rien si une empreinte des données n'a pas changé | Un échange courant dure une seconde |
 | La page du téléphone se recharge seule sur les pages de liste, et prévient ailleurs | Une réponse ou une note en cours n'est pas interrompue |
 | L'association n'est pas dans les sauvegardes | Une sauvegarde copiée ailleurs ne doit pas donner accès au téléphone |
+
+## Version 1.6.2 : revenir du cours au QCM
+
+| Choix | Raison |
+|---|---|
+| La question affichée est dans l'adresse (`/qcm/{id}?question=6`) | Sans elle, la flèche « en arrière » menait à la première question sans réponse, pas à celle quittée |
+| Le lecteur reçoit l'adresse du QCM par l'état de navigation | Ouvert depuis le cours, il n'affiche pas ce bouton |
+| Seule l'interface change, sans nouveau numéro dans `pom.xml` ni `package.json` | Installée sans redémarrer le serveur |

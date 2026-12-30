@@ -29,3 +29,4 @@ Dates relevées sur les archives de chaque livraison, heure de Paris. Le projet 
 | 1.5.0 | 30 décembre | La progression du téléphone revient sur l'ordinateur par un fichier, sans perdre ni compter deux fois ce qui a été fait de chaque côté |
 | 1.5.1 | 30 décembre | Une réponse de l'assistant continue quand on change de page, et se retrouve en revenant |
 | 1.6.0 | 30 décembre | Le téléphone et l'ordinateur se synchronisent seuls quand l'ordinateur est connecté au partage de connexion du téléphone. Association par un code, échanges chiffrés, aucun accès ouvert sur l'ordinateur |
+| 1.6.2 | 30 décembre | Bouton « Retour au QCM » dans le lecteur, quand le document a été ouvert depuis la correction d’une question : la série reprend à cette question |

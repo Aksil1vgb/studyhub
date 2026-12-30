@@ -7,7 +7,7 @@ import { SourceDetails } from '../study/SourceDetails'
 import { useDiscardQuestion } from './quiz'
 
 /** Verdict, choix expliqués un par un et passage du cours. */
-export function Correction({ item }: { item: QuizItem }) {
+export function Correction({ item, quizUrl }: { item: QuizItem; quizUrl?: string }) {
   const discard = useDiscardQuestion()
   const { questionId } = item
   return (
@@ -40,7 +40,7 @@ export function Correction({ item }: { item: QuizItem }) {
           )
         })}
       </ul>
-      <SourceDetails {...item} />
+      <SourceDetails {...item} quizUrl={quizUrl} />
       {item.origin === 'AI' && questionId && (
         <p className="text-sm text-soft">
           {discard.isSuccess ? (
