@@ -1,7 +1,9 @@
 import { ChartNoAxesColumn, FileText, GalleryVerticalEnd, House, Library, LogOut, MessagesSquare, Settings, Timer } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, type CSSProperties } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useSignOut } from '../features/auth/auth'
+import { ResumeLinks } from '../features/resume/ResumeLinks'
+import { useWork } from '../features/resume/resume'
 import { phone } from '../lib/phone'
 
 const NewCourses = lazy(() => import('../phone/NewCourses').then((m) => ({ default: m.NewCourses })))
@@ -23,6 +25,8 @@ export function Layout({ username }: { username: string }) {
   const signOut = useSignOut()
   const nav = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
+  // La page ouverte n'est pas à reprendre.
+  const work = useWork().filter(({ current }) => current.path !== pathname)
   // Sur un petit écran, la navigation défile : la page ouverte reste visible.
   useEffect(() => void nav.current?.querySelector('[aria-current]')?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }), [pathname])
   return (
@@ -30,7 +34,7 @@ export function Layout({ username }: { username: string }) {
       <a href="#contenu" className="sr-only z-30 rounded-md bg-primary p-3 text-on-primary focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Aller au contenu
       </a>
-      <aside className="top-0 flex bg-panel max-md:items-center max-md:px-1 md:sticky md:h-dvh md:flex-col md:px-3 md:py-6">
+      <aside className="top-0 flex bg-panel max-md:items-center max-md:px-1 md:sticky md:h-dvh md:flex-col md:overflow-y-auto md:px-3 md:py-6">
         <p className="mb-6 px-3 text-xl font-semibold max-md:sr-only">StudyHub</p>
         <nav ref={nav} aria-label="Navigation principale" className="flex min-w-0 flex-1 py-1.5 max-md:overflow-x-auto md:gap-1 md:flex-col md:py-0">
           {pages.map(({ to, label, short, Icon }) => (
@@ -41,6 +45,7 @@ export function Layout({ username }: { username: string }) {
             </NavLink>
           ))}
         </nav>
+        <ResumeLinks work={work} className="mb-3 space-y-2 max-md:hidden" />
         {!phone && (
           <button
             type="button"
@@ -54,7 +59,9 @@ export function Layout({ username }: { username: string }) {
           </button>
         )}
       </aside>
-      <main id="contenu" tabIndex={-1} className="min-w-0 outline-none">
+      {/* Le lecteur de documents remplit l'écran : il retire la hauteur de ces lignes. */}
+      <main id="contenu" tabIndex={-1} className="min-w-0 outline-none" style={{ '--reprise': `${work.length * 2.75}rem` } as CSSProperties}>
+        <ResumeLinks work={work} className="bg-panel md:hidden" />
         {phone && (
           <Suspense>
             <NewCourses />

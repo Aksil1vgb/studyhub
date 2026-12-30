@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { AuthStatus } from '../../lib/types'
+import { forgetAll } from '../resume/resume'
 
 export const authKey = ['auth'] as const
 
@@ -27,6 +28,7 @@ export function useSignOut() {
     onSuccess: (status) => {
       client.setQueryData(authKey, status)
       // Rien de ce qui a été lu ne doit rester en mémoire après la déconnexion.
+      forgetAll()
       client.removeQueries({ predicate: (query) => query.queryKey[0] !== authKey[0] })
     },
   })

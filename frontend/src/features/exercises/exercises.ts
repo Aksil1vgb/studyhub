@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import type { BackgroundJob, CompleteExercise, CorrectionKind, Exercise, ExerciseDifficulty, ExerciseLine, ExerciseResult } from '../../lib/types'
+import type { BackgroundJob, CompleteExercise, CorrectionKind, Exercise, ExerciseAttempt, ExerciseDifficulty, ExerciseLine, ExerciseResult } from '../../lib/types'
+import { forget } from '../resume/resume'
 import { POLL_MS, studyKey, useMaterial, useStudyMutation } from '../study/study'
 
 export const difficulties: { value: ExerciseDifficulty; label: string }[] = [
@@ -84,7 +85,10 @@ export function useDiscardExercise() {
 }
 
 export function useDeleteExercise() {
-  return useStudyMutation((id: string) => api('DELETE', `/exercises/${id}`))
+  return useStudyMutation(async (id: string) => {
+    await api('DELETE', `/exercises/${id}`)
+    forget('exercise', `/exercices/${id}`)
+  })
 }
 
 /** Travail du modèle sur un exercice : rédiger ses aides ou relire la réponse. */
@@ -94,7 +98,24 @@ export function useExerciseJob(id: string, job: 'guide' | 'review') {
   return { start, stop }
 }
 
-export const saveAnswer = (id: string, answer: string) => api('PUT', `/exercises/${id}/answer`, { answer })
+/** Garde aussi la réponse dans l'exercice déjà lu : en revenant sur la page, on retrouve le dernier texte et pas l'ancien. */
+export function useSaveAnswer(id: string) {
+  const client = useQueryClient()
+  return async (answer: string) => {
+    client.setQueryData<Exercise>(exerciseKey(id), (exercise) => {
+      if (!exercise) return exercise
+      const [last, ...others] = exercise.attempts
+      const attempts = last && !last.finishedAt ? [{ ...last, answer }, ...others] : [newAttempt(answer), ...exercise.attempts]
+      return { ...exercise, attempts }
+    })
+    await api('PUT', `/exercises/${id}/answer`, { answer })
+  }
+}
+
+/** Essai que le serveur crée avec la première réponse. */
+const newAttempt = (answer: string): ExerciseAttempt => ({
+  id: 'nouveau', answer, hintSeen: false, review: null, startedAt: new Date().toISOString(), revealedAt: null, result: null, finishedAt: null,
+})
 
 export type Step = 'hint' | 'correction' | 'attempts' | { result: ExerciseResult }
 

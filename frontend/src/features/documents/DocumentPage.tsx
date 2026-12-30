@@ -37,7 +37,7 @@ function Reader({ document, page }: { document: CourseDocument; page: number }) 
   const onPage = useReadingLog(document)
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-dvh">
+    <div className="flex h-[calc(100dvh-3.5rem-var(--reprise,0px))] flex-col md:h-dvh">
       <header className="flex flex-wrap items-center gap-2 sm:flex-nowrap border-b border-line px-3 py-2 sm:px-5">
         {quizUrl && (
           <Link

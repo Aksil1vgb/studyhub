@@ -14,10 +14,11 @@ import type { BackgroundJob, Exercise, ExerciseAttempt } from '../../lib/types'
 import { useStudyTime } from '../activity/activity'
 import { reflow } from '../analysis/analysis'
 import { useCourse } from '../courses/courses'
+import { useKeepWork } from '../resume/resume'
 import { SourceDetails } from '../study/SourceDetails'
 import { ExerciseDialog } from './ExerciseDialog'
 import { OpenSource, Solution, Text } from './Solution'
-import { difficultyLabel, resultLabel, results, saveAnswer, useDeleteExercise, useDiscardExercise, useExercise, useExerciseJob, useStep } from './exercises'
+import { difficultyLabel, resultLabel, results, useDeleteExercise, useDiscardExercise, useExercise, useExerciseJob, useSaveAnswer, useStep } from './exercises'
 
 export function ExercisePage() {
   const { exerciseId = '' } = useParams()
@@ -37,6 +38,8 @@ function Details({ exercise }: { exercise: Exercise }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const listUrl = `/cours/${courseId}/exercices`
   const last = attempts[0]
+  const detail = course.data ? `${exercise.title}, ${course.data.title}` : exercise.title
+  useKeepWork('exercise', { path: `/exercices/${id}`, detail }, !!last?.result)
   const finished = attempts.filter((a) => a.finishedAt)
   const previous = last?.finishedAt ? finished.slice(1) : finished
 
@@ -113,10 +116,11 @@ function Statement({ exercise }: { exercise: Exercise }) {
 /** Essai en cours, sans la correction. */
 function Working({ exercise, attempt }: { exercise: Exercise; attempt: ExerciseAttempt | null }) {
   const { id, hasHint, hint, correction, guiding, reviewing } = exercise
+  const saveAnswer = useSaveAnswer(id)
   const [draft] = useState(
     () =>
       new Draft({ answer: attempt?.answer ?? '' }, ['answer'], async ({ answer }) => {
-        await saveAnswer(id, answer)
+        await saveAnswer(answer)
         return { answer }
       }),
   )

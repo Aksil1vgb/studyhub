@@ -8,6 +8,7 @@ import { count } from '../../lib/format'
 import type { QuizAttempt, QuizItem } from '../../lib/types'
 import { useStudyTime } from '../activity/activity'
 import { useCourse } from '../courses/courses'
+import { forget, keepChoice, readChoice, useKeepWork } from '../resume/resume'
 import { Choices } from './Choices'
 import { Correction } from './Correction'
 import { Statement } from './Statement'
@@ -39,12 +40,12 @@ function Details({ attempt }: { attempt: QuizAttempt }) {
         </p>
       }
     >
-      {attempt.finishedAt ? <Result attempt={attempt} /> : <Running attempt={attempt} />}
+      {attempt.finishedAt ? <Result attempt={attempt} /> : <Running attempt={attempt} course={course.data?.title} />}
     </Page>
   )
 }
 
-function Running({ attempt }: { attempt: QuizAttempt }) {
+function Running({ attempt, course }: { attempt: QuizAttempt; course?: string }) {
   const { items, immediate } = attempt
   // La question est dans l'adresse : revenir du cours la retrouve. Sans elle, la série reprend à la première question sans réponse.
   const [params, setParams] = useSearchParams()
@@ -54,6 +55,11 @@ function Running({ attempt }: { attempt: QuizAttempt }) {
   const setIndex = (next: number) => void setParams({ question: String(items[next]?.number) }, { replace: true, preventScrollReset: true })
   const finish = useFinish(attempt.id)
   const item = items[index]
+  useKeepWork('quiz', {
+    path: `/qcm/${attempt.id}`,
+    search: `?question=${item?.number}`,
+    detail: `Question ${index + 1} sur ${items.length}${course ? `, ${course}` : ''}`,
+  })
   if (!item) return null
   const last = index === items.length - 1
   const missing = items.filter((i) => !i.chosen).length
@@ -104,7 +110,7 @@ interface QuestionProps {
 }
 
 function Question({ attemptId, item, submitLabel, onAnswered }: QuestionProps) {
-  const [chosen, setChosen] = useState(item.chosen ?? [])
+  const [chosen, setChosen] = useState(() => readChoice(attemptId, item.number) ?? item.chosen ?? [])
   const answer = useAnswer(attemptId)
   const top = useRef<HTMLDivElement>(null)
   const corrected = item.correct !== null
@@ -113,7 +119,17 @@ function Question({ attemptId, item, submitLabel, onAnswered }: QuestionProps) {
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (chosen.length && !answer.isPending) answer.mutate({ number: item.number, chosen }, { onSuccess: onAnswered })
+    if (chosen.length && !answer.isPending) {
+      answer.mutate(
+        { number: item.number, chosen },
+        {
+          onSuccess: () => {
+            keepChoice(attemptId, item.number, undefined)
+            onAnswered()
+          },
+        },
+      )
+    }
   }
 
   return (
@@ -127,7 +143,14 @@ function Question({ attemptId, item, submitLabel, onAnswered }: QuestionProps) {
         </>
       ) : (
         <form onSubmit={submit}>
-          <Choices item={item} chosen={chosen} onChange={setChosen} />
+          <Choices
+            item={item}
+            chosen={chosen}
+            onChange={(next) => {
+              setChosen(next)
+              keepChoice(attemptId, item.number, next)
+            }}
+          />
           <Button type="submit" variant="primary" className="mt-5" disabled={chosen.length === 0 || answer.isPending}>
             {submitLabel}
           </Button>
@@ -147,6 +170,7 @@ function Result({ attempt }: { attempt: QuizAttempt }) {
   const navigate = useNavigate()
   const start = useStartQuiz(attempt.courseId)
   const { items } = attempt
+  useEffect(() => forget('quiz', `/qcm/${attempt.id}`), [attempt.id])
   // Retour du cours : la correction reprend à la question quittée.
   const { hash } = useLocation()
   const left = useRef<HTMLLIElement>(null)

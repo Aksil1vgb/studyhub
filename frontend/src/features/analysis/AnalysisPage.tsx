@@ -34,7 +34,7 @@ function Review({ document, details }: { document: CourseDocument; details: Anal
   useStudyTime(document.courseId)
   const ready = analysis.state === 'TO_REVIEW' || analysis.state === 'VALIDATED'
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col md:h-dvh">
+    <div className="flex h-[calc(100dvh-3.5rem-var(--reprise,0px))] flex-col md:h-dvh">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2 sm:px-5">
         <HistoryArrows />
         <div className="min-w-0 flex-1 basis-64">

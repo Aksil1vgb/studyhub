@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { BackgroundJob, QuizAttempt, QuizAttemptSummary, QuizChoice, QuizLevel, QuizQuestion } from '../../lib/types'
+import { forget } from '../resume/resume'
 import { studyKey, useMaterial, useStudyMutation } from '../study/study'
 
 export const levels: { value: QuizLevel; label: string }[] = [
@@ -100,5 +101,8 @@ export function useFinish(id: string) {
 }
 
 export function useAbandon() {
-  return useStudyMutation((id: string) => api('DELETE', `/quiz/attempts/${id}`))
+  return useStudyMutation(async (id: string) => {
+    await api('DELETE', `/quiz/attempts/${id}`)
+    forget('quiz', `/qcm/${id}`)
+  })
 }

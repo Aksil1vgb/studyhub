@@ -369,3 +369,12 @@ La 1.6.0 cherchait une carte réseau qui n'appartient à aucune connexion d'Andr
 | L'interface demande la liste toutes les 10 secondes | Un seul utilisateur, sur le même ordinateur : une connexion ouverte en permanence n'apporterait rien |
 | Pas dans les sauvegardes, effacées après 30 jours | Elles parlent de ce qui s'est passé sur cet ordinateur |
 | Pas de cloche sur le téléphone | Rien ne s'y fait en arrière-plan. Son état de synchronisation est déjà dans ses réglages |
+
+## Version 1.8.0 : reprendre un QCM ou un exercice
+
+| Choix | Raison |
+|---|---|
+| Un QCM et un exercice au plus, le dernier ouvert de chaque sorte | Une liste de tout ce qui n'est pas fini encombrerait toutes les pages. Elle existe déjà dans chaque cours |
+| Gardé dans le navigateur (`localStorage`), effacé à la déconnexion | Aucune donnée nouvelle sur le serveur, et un rechargement ne perd rien |
+| Un choix coché sans être validé est gardé aussi | Aller poser une question à l'assistant ne doit rien faire recommencer |
+| Le texte d'un exercice est recopié dans les données déjà lues dès son envoi | En revenant vite, la page montrait l'ancien texte, et la frappe suivante l'enregistrait par-dessus le nouveau |
