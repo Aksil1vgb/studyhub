@@ -430,9 +430,11 @@ public final class MainActivity extends Activity {
             try {
                 int percent = now == null ? -1 : now.percent();
                 String error = now == null ? null : now.error();
+                String seen = now == null ? null : now.seen();
                 return new JSONObject().put("paired", computer.paired()).put("syncedAt", computer.lastSync())
                         .put("sharing", now != null && now.sharing()).put("pairing", now != null && now.pairing())
                         .put("percent", percent < 0 ? JSONObject.NULL : percent)
+                        .put("seen", seen == null ? JSONObject.NULL : seen)
                         .put("error", error == null ? JSONObject.NULL : error).toString();
             } catch (org.json.JSONException e) {
                 throw new IllegalStateException(e);

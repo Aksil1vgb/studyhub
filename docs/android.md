@@ -21,7 +21,7 @@ L'échange reste entre les deux appareils : il n'utilise pas le forfait. Les aut
 
 | Ça ne démarre pas | À vérifier |
 |---|---|
-| « Le partage de connexion est désactivé » | L'activer. Si le téléphone le nomme autrement, essayer le partage USB |
+| « Je ne trouve pas de partage de connexion » | L'activer. S'il l'est déjà, ouvrir « Il est pourtant activé ? » : ce détail dit ce que l'application voit |
 | L'ordinateur n'est jamais appelé | Le nom du réseau dans Paramètres doit être celui du partage. S'il a changé, associer à nouveau |
 | « Ferme StudyHub puis relance-le avec son icône » | Le relevé des réseaux ne tourne pas |
 
@@ -79,6 +79,7 @@ page React ──> frontend/src/phone/server.ts ──> cours copiés (lecture s
 | `android/…/CourseCopy.java` | Lit la sauvegarde, vérifie les empreintes SHA-256, puis remplace la copie précédente d'un coup |
 | `android/…/Site.java` | Donne à la page l'interface et les cours. Rien ne vient du réseau |
 | `android/…/Meeting.java` | Attend l'appel de l'ordinateur sur le partage de connexion, tant que l'application est affichée |
+| `android/…/Hotspot.java` | Trouve l'adresse du téléphone sur son propre partage |
 | `android/…/Computer.java` | L'association et un échange complet. L'autre côté est `PhoneSync.java`, dans `backend/` |
 | `android/…/Changes.java` | Garde les changements dans SQLite, tous ou aucun |
 | `android/…/MainActivity.java` | L'écran : une WebView, c'est-à-dire un navigateur sans barre d'adresse, placé dans une application |

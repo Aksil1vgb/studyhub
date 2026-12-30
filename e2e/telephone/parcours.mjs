@@ -37,7 +37,7 @@ async function phone() {
       },
       forget: () => undefined,
       export: () => setTimeout(() => dispatchEvent(new CustomEvent('export', { detail: { error: null } })), 100),
-      computer: () => JSON.stringify({ paired: false, syncedAt: 0, sharing: true, pairing: false, percent: null, error: null, ...JSON.parse(localStorage.getItem('ordinateur') ?? '{}') }),
+      computer: () => JSON.stringify({ paired: false, syncedAt: 0, sharing: true, seen: null, pairing: false, percent: null, error: null, ...JSON.parse(localStorage.getItem('ordinateur') ?? '{}') }),
       pair: () => (localStorage.setItem('ordinateur', '{"pairing":true}'), true),
       cancelPairing: () => localStorage.removeItem('ordinateur'),
       sync: () => undefined,

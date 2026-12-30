@@ -12,7 +12,7 @@ const pair = vi.fn((code: string) => {
 const sync = vi.fn()
 
 beforeEach(() => {
-  state = { paired: false, syncedAt: 0, sharing: false, pairing: false, percent: null, error: null }
+  state = { paired: false, syncedAt: 0, sharing: false, seen: null, pairing: false, percent: null, error: null }
   window.StudyHubAndroid = { computer: () => JSON.stringify(state), pair, sync } as unknown as typeof window.StudyHubAndroid
 })
 
@@ -30,7 +30,9 @@ it('associe avec un code complet, puis suit la synchronisation', async () => {
   await userEvent.clear(field)
   await userEvent.type(field, 'ABCD EFGH 1234 5678')
   await userEvent.click(screen.getByRole('button', { name: 'Associer l’ordinateur' }))
-  expect(screen.getByText('Le partage de connexion est désactivé.')).toBeVisible()
+  expect(screen.getByText('Je ne trouve pas de partage de connexion actif sur ce téléphone.')).toBeVisible()
+  change({ seen: 'partage annoncé : rien' })
+  expect(screen.getByText(/partage annoncé : rien/)).toBeInTheDocument()
   change({ sharing: true })
   expect(screen.getByText(/^J’attends l’ordinateur/)).toBeVisible()
   change({ paired: true, pairing: false, percent: 40 })

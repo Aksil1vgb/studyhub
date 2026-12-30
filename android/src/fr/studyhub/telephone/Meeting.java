@@ -1,22 +1,13 @@
 package fr.studyhub.telephone;
 
 import java.io.IOException;
-import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketException;
 import java.net.SocketTimeoutException;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.LinkProperties;
-import android.net.Network;
 import android.os.Build;
 import android.util.Log;
 
@@ -52,6 +43,7 @@ final class Meeting extends Thread {
     // Lus par l'écran.
     private String code;
     private boolean sharing;
+    private String seen;
     private int percent = -1;
     private String error;
 
@@ -93,6 +85,11 @@ final class Meeting extends Thread {
         return sharing;
     }
 
+    /** Ce que l'application voit du réseau, pour comprendre un partage introuvable. Nul avant le premier regard. */
+    synchronized String seen() {
+        return seen;
+    }
+
     /** Avancement de la copie des cours, ou -1. */
     synchronized int percent() {
         return percent;
@@ -125,12 +122,14 @@ final class Meeting extends Thread {
     @Override
     public void run() {
         while (!stopped) {
-            InetAddress address = sharedAddress();
+            Hotspot hotspot = Hotspot.look(context);
+            InetAddress address = hotspot.address;
             boolean found = address != null;
             boolean news;
             synchronized (this) {
-                news = sharing != found;
+                news = sharing != found || !hotspot.seen.equals(seen);
                 sharing = found;
+                seen = hotspot.seen;
             }
             if (news) {
                 listener.changed();
@@ -277,37 +276,5 @@ final class Meeting extends Thread {
                 Thread.currentThread().interrupt();
             }
         }
-    }
-
-    /**
-     * Adresse du téléphone sur son propre partage, ou nul. Android ne dit pas laquelle : c'est celle d'une carte réseau
-     * privée qui n'appartient à aucune des connexions utilisées par le téléphone.
-     */
-    private InetAddress sharedAddress() {
-        try {
-            Set<String> used = new HashSet<>();
-            ConnectivityManager connections = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-            for (Network network : connections.getAllNetworks()) {
-                LinkProperties link = connections.getLinkProperties(network);
-                if (link != null && link.getInterfaceName() != null) {
-                    used.add(link.getInterfaceName());
-                }
-            }
-            for (NetworkInterface card : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                // « v4-… » double la connexion mobile, « tun » est un VPN, « p2p » un appareil en Wi-Fi Direct.
-                if (used.contains(card.getName()) || !card.isUp() || card.isLoopback() || card.isPointToPoint()
-                        || card.getName().matches("(v4-|tun|rmnet|ccmni|p2p|dummy).*")) {
-                    continue;
-                }
-                for (InetAddress address : Collections.list(card.getInetAddresses())) {
-                    if (address instanceof Inet4Address && address.isSiteLocalAddress()) {
-                        return address;
-                    }
-                }
-            }
-        } catch (SocketException | RuntimeException e) {
-            Log.w(TAG, "Partage de connexion introuvable", e);
-        }
-        return null;
     }
 }

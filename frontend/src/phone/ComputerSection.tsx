@@ -10,7 +10,7 @@ export function ComputerSection() {
   const [state, setState] = useState(computerState)
   useEffect(() => onComputer(() => setState(computerState())), [])
   const refresh = () => setState(computerState())
-  const { paired, syncedAt, sharing, pairing, percent, error } = state
+  const { paired, syncedAt, sharing, seen, pairing, percent, error } = state
   return (
     <section aria-labelledby="ordinateur" className="space-y-4">
       <h2 id="ordinateur" className="text-xl font-semibold">
@@ -29,7 +29,15 @@ export function ComputerSection() {
                 <progress aria-label="Avancement de la synchronisation" value={percent} max={100} className="w-full accent-primary" />
               </>
             ) : !sharing ? (
-              <p>Le partage de connexion est désactivé.</p>
+              <>
+                <p>Je ne trouve pas de partage de connexion actif sur ce téléphone.</p>
+                {seen && (
+                  <details className="text-sm text-soft">
+                    <summary>Il est pourtant activé ?</summary>
+                    <p className="mt-1.5 break-words">Envoie une capture de ce détail : {seen}.</p>
+                  </details>
+                )}
+              </>
             ) : pairing ? (
               <p>J’attends l’ordinateur. Laisse le code affiché là-bas.</p>
             ) : (

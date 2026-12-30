@@ -45,6 +45,8 @@ export interface ComputerState {
   syncedAt: number
   /** Le partage de connexion est actif. */
   sharing: boolean
+  /** Ce que le téléphone voit du réseau, à montrer si le partage est introuvable. Nul au tout début. */
+  seen: string | null
   /** Un code tapé attend l'appel de l'ordinateur. */
   pairing: boolean
   /** Avancement de l'échange en cours, ou nul. */

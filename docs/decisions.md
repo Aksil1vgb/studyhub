@@ -346,6 +346,10 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | La page du téléphone se recharge seule sur les pages de liste, et prévient ailleurs | Une réponse ou une note en cours n'est pas interrompue |
 | L'association n'est pas dans les sauvegardes | Une sauvegarde copiée ailleurs ne doit pas donner accès au téléphone |
 
+## Version 1.6.1 : partage introuvable sur un vrai téléphone
+
+La 1.6.0 cherchait une carte réseau qui n'appartient à aucune connexion d'Android. Les Android récents rangent leur propre partage parmi ces connexions (`NET_CAPABILITY_LOCAL_NETWORK`), selon les appareils : la carte était donc écartée. `Hotspot` lit maintenant l'annonce `TETHER_STATE_CHANGED`, qui nomme les cartes du partage. Elle n'est pas dans la documentation publique : l'ancienne recherche reste en secours, sans écarter le réseau local.
+
 ## Version 1.6.2 : revenir du cours au QCM
 
 | Choix | Raison |
