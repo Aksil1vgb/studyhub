@@ -3,9 +3,11 @@ package fr.studyhub.assistant;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -35,7 +37,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Rédige une réponse, l'envoie au fil de l'eau et l'enregistre, même incomplète. */
+/**
+ * Rédige une réponse, l'envoie au fil de l'eau et l'enregistre, même incomplète. La rédaction ne dépend pas de la page
+ * qui l'a demandée : elle continue si cette page se ferme, et une autre peut la suivre.
+ */
 @Service
 class AnswerService {
 
@@ -56,7 +61,7 @@ class AnswerService {
     private final CurrentUser currentUser;
 
     /** Réponses en cours, par conversation. */
-    private final Map<UUID, StopSignal> running = new ConcurrentHashMap<>();
+    private final Map<UUID, Output> running = new ConcurrentHashMap<>();
 
     AnswerService(ConversationStore store, PromptBuilder prompts, ModelGateway gateway, ModelCatalog catalog,
             Benchmark benchmark, AiRouter router, DocumentSearch search, CurrentUser currentUser) {
@@ -70,17 +75,27 @@ class AnswerService {
         this.currentUser = currentUser;
     }
 
+    boolean isAnswering(UUID conversationId) {
+        return running.containsKey(conversationId);
+    }
+
     void requireIdle(UUID conversationId) {
-        if (running.containsKey(conversationId)) {
+        if (isAnswering(conversationId)) {
             throw alreadyAnswering();
         }
     }
 
     void stop(UUID conversationId) {
-        StopSignal signal = running.get(conversationId);
-        if (signal != null) {
-            signal.request();
+        Output output = running.get(conversationId);
+        if (output != null) {
+            output.stop.request();
         }
+    }
+
+    /** Suit la réponse en cours, en commençant par ce qui est déjà écrit. Vide s'il n'y en a pas. */
+    Optional<SseEmitter> follow(UUID conversationId) {
+        store.get(currentUser.id(), conversationId);
+        return Optional.ofNullable(running.get(conversationId)).map(Output::follow);
     }
 
     /**
@@ -112,14 +127,12 @@ class AnswerService {
         }
         Demand demand = new Demand(ownerId, conversation, messages, prompts.context(conversation), request);
 
-        StopSignal stop = new StopSignal();
-        if (running.putIfAbsent(conversationId, stop) != null) {
+        Output output = new Output();
+        SseEmitter emitter = output.follow();
+        if (running.putIfAbsent(conversationId, output) != null) {
             throw alreadyAnswering();
         }
-        // Sans limite ici : la passerelle a son propre délai entre deux morceaux de réponse.
-        SseEmitter emitter = new SseEmitter(0L);
-        Thread.ofVirtual().name("reponse-" + conversationId)
-                .start(() -> write(demand, stop, new Output(emitter, stop)));
+        Thread.ofVirtual().name("reponse-" + conversationId).start(() -> write(demand, output));
         return emitter;
     }
 
@@ -136,7 +149,8 @@ class AnswerService {
     private record Attempt(AiRequest request, List<Passage> passages, AiRouter.Reason reason) {
     }
 
-    private void write(Demand demand, StopSignal stop, Output output) {
+    private void write(Demand demand, Output output) {
+        StopSignal stop = output.stop;
         long start = System.nanoTime();
         Map<String, Object> error = null;
         MessageView.Status status = MessageView.Status.INTERRUPTED;
@@ -308,58 +322,90 @@ class AnswerService {
         return new InvalidRequestException("Une réponse est déjà en cours dans cette conversation.");
     }
 
-    /** Flux vers le navigateur. S'il est fermé, la génération s'arrête et le texte déjà reçu est gardé. */
+    /**
+     * Réponse en cours, envoyée à toutes les pages qui la suivent. Une page fermée est oubliée, sans arrêter la
+     * rédaction : seul {@code stop} l'arrête.
+     */
     private static final class Output implements AiListener {
 
-        private final SseEmitter emitter;
-        private final StopSignal stop;
-        private final StringBuilder text = new StringBuilder();
-        private boolean thinkingAnnounced;
-
-        Output(SseEmitter emitter, StopSignal stop) {
-            this.emitter = emitter;
-            this.stop = stop;
+        private record Event(String name, Object data) {
         }
 
-        void route(Attempt attempt) {
+        private final StopSignal stop = new StopSignal();
+        private final List<SseEmitter> followers = new CopyOnWriteArrayList<>();
+        private final StringBuilder text = new StringBuilder();
+        /** Dernière étape de la recherche, puis modèle choisi : une page qui arrive en route en a besoin. */
+        private Event step;
+        private Event route;
+        private boolean thinkingAnnounced;
+        /** Dernier événement, nul tant que la réponse n'est pas finie. */
+        private Event end;
+
+        synchronized SseEmitter follow() {
+            // Sans limite ici : la passerelle a son propre délai entre deux morceaux de réponse.
+            SseEmitter emitter = new SseEmitter(0L);
+            emitter.onCompletion(() -> followers.remove(emitter));
+            followers.add(emitter);
+            if (step != null) {
+                send(emitter, step);
+            }
+            if (route != null) {
+                send(emitter, route);
+            }
+            if (!text.isEmpty()) {
+                send(emitter, new Event("token", Map.of("text", text.toString())));
+            } else if (thinkingAnnounced) {
+                send(emitter, new Event("thinking", Map.of()));
+            }
+            if (end != null) {
+                send(emitter, end);
+                emitter.complete();
+            }
+            return emitter;
+        }
+
+        synchronized void route(Attempt attempt) {
             CloudModel cloud = attempt.request().cloud();
             thinkingAnnounced = false;
-            send("route", Map.of("cloud", cloud != null, "name", cloud == null ? attempt.request().model() : cloud.provider()));
+            route = new Event("route", Map.of("cloud", cloud != null, "name", cloud == null ? attempt.request().model() : cloud.provider()));
+            send(route);
         }
 
-        void step(String name) {
-            send(name, Map.of());
+        synchronized void step(String name) {
+            step = new Event(name, Map.of());
+            send(step);
         }
 
         @Override
-        public void thinking() {
+        public synchronized void thinking() {
             if (!thinkingAnnounced) {
                 thinkingAnnounced = true;
-                send("thinking", Map.of());
+                send(new Event("thinking", Map.of()));
             }
         }
 
         @Override
-        public void text(String part) {
+        public synchronized void text(String part) {
             text.append(part);
-            send("token", Map.of("text", part));
+            send(new Event("token", Map.of("text", part)));
         }
 
         /** {@code error} est nulle si tout s'est bien passé. */
-        void finish(Map<String, Object> error) {
-            if (error == null) {
-                send("done", Map.of());
-            } else {
-                send("error", error);
-            }
-            emitter.complete();
+        synchronized void finish(Map<String, Object> error) {
+            end = error == null ? new Event("done", Map.of()) : new Event("error", error);
+            send(end);
+            followers.forEach(SseEmitter::complete);
         }
 
-        private void send(String event, Object data) {
+        private void send(Event event) {
+            followers.forEach(emitter -> send(emitter, event));
+        }
+
+        private void send(SseEmitter emitter, Event event) {
             try {
-                emitter.send(SseEmitter.event().name(event).data(data));
+                emitter.send(SseEmitter.event().name(event.name()).data(event.data()));
             } catch (IOException | IllegalStateException e) {
-                stop.request();
+                followers.remove(emitter);
             }
         }
     }

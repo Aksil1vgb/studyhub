@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { api, apiEvents, errorMessage } from '../../lib/api'
+import { api, ApiError, apiEvents, errorMessage } from '../../lib/api'
 import type { CloudMode, Conversation, ConversationDetails } from '../../lib/types'
 
 const listKey = ['conversations', 'list'] as const
@@ -96,27 +96,39 @@ export interface AnswerOptions {
   documents: boolean
 }
 
-/** Réponse en cours de rédaction. Quitter l'assistant l'arrête, et le serveur garde le début. */
+type Failure = AnswerProblem & {
+  conversationId: string
+  /** Choix de la demande. Nuls si la réponse a été retrouvée en route. */
+  options: AnswerOptions | null
+}
+
+/** Réponse en cours de rédaction. Quitter l'assistant ne l'arrête pas : `follow` la retrouve au retour. */
 export function useAnswer() {
   const client = useQueryClient()
   const [live, setLive] = useState<Live | null>(null)
-  const [failure, setFailure] = useState<(AnswerProblem & { conversationId: string; options: AnswerOptions }) | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
   const controller = useRef<AbortController | null>(null)
 
   useEffect(() => () => controller.current?.abort(), [])
 
-  async function start(conversationId: string, options: AnswerOptions) {
+  const running = (conversationId: string, signal: AbortSignal) =>
+    apiEvents('GET', `/conversations/${conversationId}/answer`, undefined, signal)
+
+  async function read(conversationId: string, options: AnswerOptions | null, open: (signal: AbortSignal) => ReturnType<typeof apiEvents>) {
     const abort = new AbortController()
     controller.current = abort
     setFailure(null)
-    setLive({ conversationId, text: '', thinking: false, searching: options.documents, online: null })
+    setLive({ conversationId, text: '', thinking: false, searching: options?.documents ?? false, online: null })
     try {
-      await receive(await apiEvents(`/conversations/${conversationId}/answer`, options, abort.signal), setLive)
+      const events = await open(abort.signal)
+      if (events) await receive(events, setLive)
     } catch (error) {
       if (abort.signal.aborted) return
       const problem = error instanceof AnswerError ? error.problem : { code: '', message: errorMessage(error) }
       setFailure({ ...problem, conversationId, options })
     }
+    // Même si la relecture échoue, la page ne doit pas chercher sans fin une réponse terminée.
+    client.setQueryData<ConversationDetails>(detailsKey(conversationId), (old) => old && { ...old, answering: false })
     // Le texte en direct reste affiché jusqu'à l'arrivée de la réponse enregistrée.
     await Promise.all([
       client.invalidateQueries({ queryKey: detailsKey(conversationId) }),
@@ -125,9 +137,23 @@ export function useAnswer() {
     if (!abort.signal.aborted) setLive(null)
   }
 
+  const start = (conversationId: string, options: AnswerOptions) =>
+    read(conversationId, options, async (signal) => {
+      try {
+        return await apiEvents('POST', `/conversations/${conversationId}/answer`, options, signal)
+      } catch (error) {
+        // La page ne savait pas encore qu'une réponse était en cours : elle la suit au lieu d'afficher une erreur.
+        const current = error instanceof ApiError && error.status === 409 ? await running(conversationId, signal) : null
+        if (current) return current
+        throw error
+      }
+    })
+
+  const follow = (conversationId: string) => read(conversationId, null, (signal) => running(conversationId, signal))
+
   const stop = useMutation({ mutationFn: (conversationId: string) => api('POST', `/conversations/${conversationId}/stop`) })
 
-  return { live, failure, start, stop }
+  return { live, failure, start, follow, stop }
 }
 
 /** Un flux complet finit par `done` ou `error`. Toute autre fin est une coupure. */
@@ -138,6 +164,7 @@ export async function receive(
   for await (const { event, data } of events) {
     if (event === 'done') return
     if (event === 'error') throw new AnswerError(data as AnswerProblem)
+    if (event === 'searching') update((live) => live && { ...live, searching: true })
     if (event === 'thinking') update((live) => live && { ...live, thinking: true })
     if (event === 'route') {
       const { cloud, name } = data as { cloud: boolean; name: string }

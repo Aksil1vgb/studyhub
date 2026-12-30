@@ -27,3 +27,4 @@ Dates relevées sur les archives de chaque livraison, heure de Paris. Le projet 
 | 1.4.0 | 29 décembre | Préparation des QCM de plusieurs cours à la suite, depuis une matière. Refus des questions dont le code annoncé manque malgré un bout de code dans la phrase, ou qui parlent d’une classe d’exemple jamais montrée |
 | Application Android | 29 décembre | Cours, notes, cartes, QCM, exercices et examens sur le téléphone, sans réseau et ordinateur éteint, à partir d'une sauvegarde |
 | 1.5.0 | 30 décembre | La progression du téléphone revient sur l'ordinateur par un fichier, sans perdre ni compter deux fois ce qui a été fait de chaque côté |
+| 1.5.1 | 30 décembre | Une réponse de l'assistant continue quand on change de page, et se retrouve en revenant |

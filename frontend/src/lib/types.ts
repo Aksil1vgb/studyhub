@@ -228,6 +228,8 @@ export interface SearchStatus {
 export interface ConversationDetails {
   conversation: Conversation
   messages: Message[]
+  /** Une réponse est en cours de rédaction sur le serveur. */
+  answering: boolean
 }
 
 export type AnalysisState = 'PENDING' | 'RUNNING' | 'TO_REVIEW' | 'VALIDATED' | 'FAILED'

@@ -61,9 +61,10 @@ export async function apiText(path: string): Promise<string> {
   return (await request('GET', path)).text()
 }
 
-/** Réponse lue au fil de l'eau. Le flux s'arrête quand `signal` est annulé. */
-export async function apiEvents(path: string, body: unknown, signal: AbortSignal): Promise<AsyncGenerator<SseEvent>> {
-  const response = await request('POST', path, body, signal)
+/** Réponse lue au fil de l'eau, ou nulle si le serveur n'a rien à envoyer. La lecture s'arrête quand `signal` est annulé. */
+export async function apiEvents(method: Method, path: string, body: unknown, signal: AbortSignal): Promise<AsyncGenerator<SseEvent> | null> {
+  const response = await request(method, path, body, signal)
+  if (response.status === 204) return null
   if (!response.body) throw new ApiError(0, 'La réponse est vide.')
   return readSse(response.body)
 }

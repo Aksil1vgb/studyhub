@@ -15,7 +15,8 @@ class ConversationService {
 
     private static final int TITLE_LENGTH = 80;
 
-    record Details(ConversationView conversation, List<MessageView> messages) {
+    /** {@code answering} : une réponse est en cours de rédaction. */
+    record Details(ConversationView conversation, List<MessageView> messages, boolean answering) {
     }
 
     private final ConversationStore store;
@@ -38,8 +39,10 @@ class ConversationService {
     }
 
     Details get(UUID id) {
+        // Lu avant les messages : une réponse finie entre les deux est alors annoncée en cours, jamais oubliée.
+        boolean answering = answers.isAnswering(id);
         return new Details(store.get(currentUser.id(), id),
-                store.messages(currentUser.id(), id).stream().map(ConversationStore.StoredMessage::view).toList());
+                store.messages(currentUser.id(), id).stream().map(ConversationStore.StoredMessage::view).toList(), answering);
     }
 
     /** Commence une conversation avec sa première question, dont elle prend le titre. */

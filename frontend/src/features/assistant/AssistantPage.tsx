@@ -36,8 +36,15 @@ export function AssistantPage() {
   const courses = useCourses()
   const search = useSearchStatus()
   const cloud = useCloud()
-  // La réponse en cours vit ici : elle continue si on ouvre une autre conversation.
+  // La réponse en cours vit ici : elle reste suivie si on ouvre une autre conversation.
   const answer = useAnswer()
+  // Réponse commencée avant de quitter la page, ou depuis un autre onglet.
+  const found = details.data?.answering && !answer.live ? details.data.conversation.id : undefined
+  const { follow } = answer
+  useEffect(() => {
+    if (found) void follow(found)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` change à chaque rendu
+  }, [found])
 
   let content
   const failed = [details, status, subjects, courses, search, cloud].find((query) => query.isError)
@@ -148,6 +155,7 @@ function Chat({ details, status, retryStatus, subjects, courses, search, cloud, 
   const personal = details?.messages.filter((m) => m.role === 'ASSISTANT' && !m.aboutCourse && m.provider?.id !== cloudModel?.providerId).length ?? 0
   const live = answer.live?.conversationId === id ? answer.live : null
   const failure = answer.failure && answer.failure.conversationId === id ? answer.failure : null
+  const failed = failure?.options
 
   let blocked: string | null = null
   if (mode === 'CLOUD') blocked = null
@@ -193,7 +201,7 @@ function Chat({ details, status, retryStatus, subjects, courses, search, cloud, 
           <Messages
             messages={details.messages}
             live={live}
-            canRetry={!blocked && !live}
+            canRetry={!blocked && !live && !details.answering}
             onRetry={(documents) => respond(details.conversation.id, documents)}
           />
         ) : (
@@ -202,12 +210,12 @@ function Chat({ details, status, retryStatus, subjects, courses, search, cloud, 
         {failure ? (
           <CloudFailure
             problem={failure}
-            onAllowed={() => id && void answer.start(id, failure.options)}
+            onAllowed={() => id && (failed ? void answer.start(id, failed) : respond(id))}
             onLocal={
-              model && failure.options.mode !== 'LOCAL'
+              model && failed && failed.mode !== 'LOCAL'
                 ? () => {
                     setChosenMode('LOCAL')
-                    if (id) void answer.start(id, { ...failure.options, mode: 'LOCAL', model: model.name, cloudModelId: null, wholeHistory: false })
+                    if (id) void answer.start(id, { ...failed, mode: 'LOCAL', model: model.name, cloudModelId: null, wholeHistory: false })
                   }
                 : null
             }

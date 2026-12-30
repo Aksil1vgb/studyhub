@@ -103,11 +103,19 @@ class ConversationController {
      * Événements : {@code searching} puis {@code preparing} (recherche dans les documents, puis lecture par le modèle),
      * {@code route} (modèle choisi), {@code thinking} (réflexion en cours), {@code token} (morceau de texte), puis
      * {@code done} ou {@code error}. L'erreur {@code CLOUD_NOT_ALLOWED} donne les cours à autoriser : rien n'est parti. La réponse enregistrée se relit ensuite avec la conversation.
+     * Fermer le flux n'arrête pas la rédaction.
      */
     @Operation(summary = "Rédige la réponse et l'envoie au fil de l'eau (SSE)")
     @PostMapping(path = "/{id}/answer", produces = {MediaType.TEXT_EVENT_STREAM_VALUE, MediaType.APPLICATION_PROBLEM_JSON_VALUE})
     SseEmitter answer(@PathVariable UUID id, @Valid @RequestBody AnswerRequest body) {
         return answers.answer(id, body);
+    }
+
+    /** Mêmes événements que pour {@code POST}. Le premier {@code token} contient tout le texte déjà écrit. */
+    @Operation(summary = "Suit la réponse en cours (SSE), ou 204 s'il n'y en a pas")
+    @GetMapping(path = "/{id}/answer", produces = {MediaType.TEXT_EVENT_STREAM_VALUE, MediaType.APPLICATION_PROBLEM_JSON_VALUE})
+    ResponseEntity<SseEmitter> follow(@PathVariable UUID id) {
+        return answers.follow(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @Operation(summary = "Arrête la réponse en cours et garde son début")

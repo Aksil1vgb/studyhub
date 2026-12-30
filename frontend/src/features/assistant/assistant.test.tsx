@@ -25,11 +25,14 @@ let search: SearchStatus
 let cloud: Cloud
 let stream: ReadableStreamDefaultController<Uint8Array>
 let signal: AbortSignal | undefined
+/** Réponse en cours sur le serveur, demandée par une page fermée depuis. */
+let answering: boolean
 const calls: { key: string; body: unknown }[] = []
 
 beforeEach(() => {
   calls.length = 0
   messages = []
+  answering = false
   search = { courses: [], waiting: 0, problem: null, failures: [] }
   cloud = { mode: 'LOCAL', cloudModelId: null, monthlyLimit: 5, spentThisMonth: 0, providers: [] }
   vi.stubGlobal('scrollTo', vi.fn())
@@ -40,7 +43,10 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const key = `${init.method} ${url}`
     calls.push({ key, body: init.body ? JSON.parse(init.body as string) : undefined })
-    if (key === 'POST /api/conversations/c1/answer') {
+    if (key === 'GET /api/conversations/c1/answer' && !answering) return new Response(null, { status: 204 })
+    if (key === 'POST /api/conversations/c1/answer' && answering)
+      return new Response('{"detail":"Une réponse est déjà en cours dans cette conversation."}', { status: 409, headers: { 'Content-Type': 'application/problem+json' } })
+    if (key.endsWith(' /api/conversations/c1/answer')) {
       signal = init.signal ?? undefined
       return new Response(new ReadableStream<Uint8Array>({ start: (c) => void (stream = c) }), { headers: { 'Content-Type': 'text/event-stream' } })
     }
@@ -53,8 +59,8 @@ beforeEach(() => {
       'GET /api/subjects?archived=false': [],
       'GET /api/courses': [],
       'GET /api/conversations': messages.length ? [conversation] : [],
-      'GET /api/conversations/c1': { conversation, messages },
-      'POST /api/conversations': { conversation, messages },
+      'GET /api/conversations/c1': { conversation, messages, answering },
+      'POST /api/conversations': { conversation, messages, answering },
     }
     if (!(key in replies)) throw new Error(`Appel inattendu : ${key}`)
     return new Response(JSON.stringify(replies[key]), { headers: { 'Content-Type': 'application/json' } })
@@ -130,7 +136,7 @@ it('signale un flux coupé avant la fin', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('La réponse a été coupée.')
 })
 
-it('annule la réponse quand on quitte la page', async () => {
+it('cesse seulement de lire la réponse quand on quitte la page', async () => {
   messages = [question]
   signal = undefined
   const view = open('/assistant/c1')
@@ -138,6 +144,47 @@ it('annule la réponse quand on quitte la page', async () => {
   await waitFor(() => expect(signal).toBeDefined())
   view.unmount()
   expect(signal).toHaveProperty('aborted', true)
+  expect(calls.some((c) => c.key.endsWith('/stop'))).toBe(false)
+})
+
+it('retrouve la réponse en cours quand on revient', async () => {
+  messages = [question]
+  answering = true
+  open('/assistant/c1')
+  expect(await screen.findByRole('button', { name: 'Arrêter' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Demander la réponse' })).not.toBeInTheDocument()
+  await waitFor(() => expect(calls.some((c) => c.key === 'GET /api/conversations/c1/answer')).toBe(true))
+  push(event('token', { text: 'Des sommets ' }), event('token', { text: 'et des arêtes.' }))
+  expect(await screen.findByText('Des sommets et des arêtes.')).toBeInTheDocument()
+  messages = [question, reply]
+  answering = false
+  push(event('done', {}))
+  expect(await screen.findByText(/qwen3:8b, sur ton ordinateur, 1,5 s/)).toBeInTheDocument()
+  expect(answers()).toHaveLength(1)
+})
+
+it('montre la réponse finie juste avant le retour', async () => {
+  messages = [question]
+  answering = true
+  open('/assistant/c1')
+  // Finie entre la lecture de la conversation et la demande de suivi.
+  await waitFor(() => expect(calls.some((c) => c.key === 'GET /api/conversations/c1')).toBe(true))
+  messages = [question, reply]
+  answering = false
+  expect(await screen.findByText('Des sommets et des arêtes.')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('suit la réponse au lieu d’annoncer qu’elle est déjà en cours', async () => {
+  messages = [question]
+  open('/assistant/c1')
+  const ask = await screen.findByRole('button', { name: 'Demander la réponse' })
+  answering = true
+  await userEvent.click(ask)
+  await waitFor(() => expect(calls.some((c) => c.key === 'GET /api/conversations/c1/answer')).toBe(true))
+  push(event('token', { text: 'Des sommets' }))
+  expect(await screen.findByText('Des sommets')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 it('reste lisible quand Ollama est arrêté', async () => {

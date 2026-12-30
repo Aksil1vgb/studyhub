@@ -60,7 +60,8 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | Ollama arrêté est un état normal, pas une erreur | Les conversations restent lisibles, et la question déjà posée n'est pas perdue |
 | Question enregistrée d'abord, réponse demandée ensuite | Une panne ou un modèle absent se corrige avec « Demander la réponse » |
 | Lecture bloquante sur un fil virtuel, envoi par `SseEmitter` | Se lit comme du code séquentiel. L'attente du tour et l'arrêt sont plus simples à garantir qu'en réactif |
-| Arrêter, ou quitter l'assistant, garde le début de la réponse | Rien de ce qui a été affiché ne disparaît |
+| Arrêter garde le début de la réponse | Rien de ce qui a été affiché ne disparaît |
+| Quitter l'assistant n'arrête pas la réponse (1.5.1) | Avant, changer de page la coupait, et la conversation restait « en cours » jusqu'au premier morceau de texte. Au retour, la page suit la même réponse. Seul « Arrêter » l'arrête |
 | Contexte de 8 192 jetons, échanges les plus anciens retirés | Un contexte plus grand déborderait sur le processeur. La conversation complète reste enregistrée |
 | Réflexion facultative et jamais affichée | Elle allonge l'attente. Ce brouillon peut contredire la réponse finale |
 | Chaque réponse garde la liste des cours utilisés, même supprimés | Nécessaire pour les autorisations d'envoi en ligne de la livraison 7 |

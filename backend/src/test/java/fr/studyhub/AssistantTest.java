@@ -26,6 +26,8 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
@@ -281,6 +283,38 @@ class AssistantTest {
         send(get("/api/conversations/" + id), "")
                 .andExpect(jsonPath("$.messages[1].status").value("INTERRUPTED"))
                 .andExpect(jsonPath("$.messages[1].content").value(startsWith("Bonjour")));
+    }
+
+    @Test
+    void laisseUneAutrePageSuivreLaReponseEnCours() throws Exception {
+        slowAnswer();
+        String id = start("Question");
+        send(get("/api/conversations/" + id), "").andExpect(jsonPath("$.answering").value(false));
+        send(get("/api/conversations/" + id + "/answer"), "").andExpect(status().isNoContent());
+        MvcResult first = send(post("/api/conversations/" + id + "/answer"), answerJson(false))
+                .andExpect(request().asyncStarted()).andReturn();
+        await().atMost(Duration.ofSeconds(10)).until(() -> sse(first).split("event:token").length > 3);
+
+        send(get("/api/conversations/" + id), "").andExpect(jsonPath("$.answering").value(true));
+        MvcResult second = send(get("/api/conversations/" + id + "/answer"), "")
+                .andExpect(request().asyncStarted()).andReturn();
+        // Le texte déjà écrit arrive d'un coup, après le nom du modèle.
+        assertThat(sse(second)).containsSubsequence("event:route", MODEL, "event:token", "Bonjour Bonjour ");
+
+        send(post("/api/conversations/" + id + "/stop"), "").andExpect(status().isNoContent());
+        first.getAsyncResult(5000);
+        second.getAsyncResult(5000);
+        assertThat(sse(second)).contains("event:done");
+        String saved = JsonPath.read(body(send(get("/api/conversations/" + id), "")
+                .andExpect(jsonPath("$.answering").value(false))), "$.messages[1].content");
+        assertThat(received(second)).isEqualTo(received(first)).startsWith(saved);
+        send(get("/api/conversations/" + id + "/answer"), "").andExpect(status().isNoContent());
+    }
+
+    /** Texte complet reçu par une page. */
+    private static String received(MvcResult result) {
+        return Pattern.compile("\\{\"text\":\"([^\"]*)\"}").matcher(sse(result)).results()
+                .map(found -> found.group(1)).collect(Collectors.joining());
     }
 
     @Test
