@@ -84,6 +84,11 @@ final class Meeting extends Thread {
         return code != null;
     }
 
+    /** Code tapé qui attend encore, ou nul. */
+    synchronized String code() {
+        return code;
+    }
+
     synchronized boolean sharing() {
         return sharing;
     }

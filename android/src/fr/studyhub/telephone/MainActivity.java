@@ -66,6 +66,8 @@ public final class MainActivity extends Activity {
     private static Computer computer;
     private Changes changes;
     private volatile Meeting meeting;
+    /** Gardé pendant que la personne va activer le partage de connexion dans les réglages du téléphone. */
+    private static String typedCode;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -158,6 +160,9 @@ public final class MainActivity extends Activity {
                     MainActivity.this.send("cours");
                 }
             });
+            if (typedCode != null) {
+                meeting.ask(typedCode);
+            }
             meeting.start();
         }
     }
@@ -166,6 +171,7 @@ public final class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (meeting != null) {
+            typedCode = meeting.code();
             meeting.end();
             meeting = null;
         }
