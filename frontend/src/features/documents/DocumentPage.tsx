@@ -9,6 +9,7 @@ import { useStudyTime } from '../activity/activity'
 import { AnalysisLink } from '../analysis/AnalysisLink'
 import { useCourse } from '../courses/courses'
 import { NotesPanel } from '../notes/NotesPanel'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { DocumentActions } from './DocumentActions'
 import { DocumentView } from './DocumentView'
 import { isText, pdfUrl, useDocument, useReadingLog } from './documents'
@@ -71,6 +72,10 @@ function Reader({ document, page }: { document: CourseDocument; page: number }) 
           <NotebookPen size={18} aria-hidden /> Notes
         </Button>
         <DocumentActions document={document} onDeleted={() => void navigate(courseUrl)} />
+        {/* Sur un écran étroit, le titre a besoin de la place. */}
+        <div className="order-2 max-sm:hidden">
+          <NotificationBell />
+        </div>
       </header>
       <div className="flex min-h-0 flex-1">
         <div className={`min-w-0 flex-1 flex-col ${notesOpen ? 'hidden lg:flex' : 'flex'}`}>

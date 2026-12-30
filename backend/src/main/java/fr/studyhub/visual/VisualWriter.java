@@ -30,6 +30,7 @@ import fr.studyhub.ai.StopSignal;
 import fr.studyhub.ai.StructuredModel;
 import fr.studyhub.ai.Tally;
 import fr.studyhub.ai.Tally.Outcome;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.resource.CourseMaterial;
 import fr.studyhub.resource.Origin;
 import fr.studyhub.resource.Source;
@@ -121,7 +122,11 @@ class VisualWriter {
 
     /** Les visuels s'ajoutent au fur et à mesure : un arrêt garde ceux déjà trouvés. */
     void start(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
-        jobs.start(new Key(courseId), material.pageCount(), run -> material.read(run,
+        jobs.start(new Key(courseId), material.pageCount(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.VISUALS, "VISUALS", courseId, courseId,
+                        "/cours/" + courseId + "/visuels", state -> "Visuels prêts : " + Notice.count(state.found(), "nouveau visuel", "nouveaux visuels"),
+                        "La préparation des visuels n'a pas abouti"),
+                run -> material.read(run,
                 reading -> ask(ownerId, courseId, model, choiceInstructions, reading.pages().prompt() + known(ownerId, courseId, reading),
                         CHOICE, run.stop(), Reply.class).filter(reply -> reply.visuels() != null),
                 (reading, reply) -> keep(ownerId, courseId, model, reading, reply, run.stop())));

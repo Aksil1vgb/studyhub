@@ -29,6 +29,7 @@ import fr.studyhub.ai.StructuredModel;
 import fr.studyhub.ai.Tally;
 import fr.studyhub.ai.Tally.Outcome;
 import fr.studyhub.ingestion.ValidatedText;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.resource.CourseMaterial;
 import fr.studyhub.resource.Origin;
 import fr.studyhub.resource.Source;
@@ -133,7 +134,11 @@ class ExerciseWriter {
 
     void startNew(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
         Set<UUID> lessons = material.documents().stream().map(ValidatedText.Content::documentId).collect(Collectors.toSet());
-        jobs.start(new NewKey(courseId), material.pageCount(), run -> material.read(run,
+        jobs.start(new NewKey(courseId), material.pageCount(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.EXERCISES, "EXERCISES", courseId, courseId,
+                        "/cours/" + courseId + "/exercices", state -> "Exercices prêts : " + Notice.count(state.found(), "nouvel exercice", "nouveaux exercices"),
+                        "La préparation des exercices n'a pas abouti"),
+                run -> material.read(run,
                 reading -> ask(ownerId, courseId, model, newInstructions,
                         reading.pages().prompt() + known(ownerId, courseId, reading), NEW, run.stop(), NewReply.class)
                         .filter(reply -> reply.exercices() != null),
@@ -221,7 +226,11 @@ class ExerciseWriter {
         } else {
             solver.requireRoom(statement, model);
         }
-        jobs.start(new GuideKey(exercise.id()), 1, run -> {
+        jobs.start(new GuideKey(exercise.id()), 1,
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.EXERCISES, "GUIDE", exercise.id(), exercise.courseId(),
+                        "/exercices/" + exercise.id(), state -> "Aides prêtes pour un exercice",
+                        "Les aides d'un exercice n'ont pas abouti"),
+                run -> {
             String reference = corrected ? reference(exercise) : solution(ownerId, exercise, lessons, model, run.stop());
             Optional<GuideReply> reply = run.stop().isRequested() ? Optional.empty() : guide(ownerId, exercise.courseId(),
                     model, statement, reference, corrected ? GUIDE_WITH_SOLUTION : GUIDE, run.stop());
@@ -293,7 +302,11 @@ class ExerciseWriter {
         if (!corrected) {
             solver.requireRoom(statement, model);
         }
-        jobs.start(new ReviewKey(exercise.id()), 1, run -> {
+        jobs.start(new ReviewKey(exercise.id()), 1,
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.EXERCISES, "REVIEW", exercise.id(), exercise.courseId(),
+                        "/exercices/" + exercise.id(), state -> "Avis prêt sur ta réponse",
+                        "L'avis sur ta réponse n'a pas abouti"),
+                run -> {
             String reference = corrected ? reference(exercise) : solution(ownerId, exercise, lessons, model, run.stop());
             Optional<ReviewReply> reply = run.stop().isRequested() ? Optional.empty()
                     : review(ownerId, exercise.courseId(), model, subject(statement, reference) + answer, run.stop());

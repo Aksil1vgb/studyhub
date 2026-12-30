@@ -26,6 +26,8 @@ import fr.studyhub.ai.ModelCatalog;
 import fr.studyhub.ai.ModelGateway;
 import fr.studyhub.ai.StopSignal;
 import fr.studyhub.auth.CurrentUser;
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
 import fr.studyhub.search.DocumentSearch;
 import fr.studyhub.search.Passage;
 import fr.studyhub.shared.AiException;
@@ -59,12 +61,13 @@ class AnswerService {
     private final AiRouter router;
     private final DocumentSearch search;
     private final CurrentUser currentUser;
+    private final Notifications notifications;
 
     /** Réponses en cours, par conversation. */
     private final Map<UUID, Output> running = new ConcurrentHashMap<>();
 
     AnswerService(ConversationStore store, PromptBuilder prompts, ModelGateway gateway, ModelCatalog catalog,
-            Benchmark benchmark, AiRouter router, DocumentSearch search, CurrentUser currentUser) {
+            Benchmark benchmark, AiRouter router, DocumentSearch search, CurrentUser currentUser, Notifications notifications) {
         this.store = store;
         this.prompts = prompts;
         this.gateway = gateway;
@@ -73,6 +76,7 @@ class AnswerService {
         this.router = router;
         this.search = search;
         this.currentUser = currentUser;
+        this.notifications = notifications;
     }
 
     boolean isAnswering(UUID conversationId) {
@@ -204,6 +208,7 @@ class AnswerService {
             log.error("Réponse interrompue", e);
             error = error("INTERNAL_ERROR", "Une erreur interne a interrompu la réponse.");
         }
+        boolean deleted = false;
         try {
             String text = output.text.toString().strip();
             if (!text.isEmpty()) {
@@ -213,6 +218,7 @@ class AnswerService {
             }
         } catch (NotFoundException e) {
             log.debug("Conversation supprimée pendant la réponse");
+            deleted = true;
         } catch (RuntimeException e) {
             log.error("Réponse non enregistrée", e);
             error = error("INTERNAL_ERROR", "La réponse n'a pas pu être enregistrée.");
@@ -220,7 +226,13 @@ class AnswerService {
             // Avant le dernier événement : la question suivante peut arriver aussitôt.
             running.remove(demand.conversation().id());
         }
-        output.finish(error);
+        boolean watched = output.finish(error);
+        if (!watched && !deleted && !stop.isRequested()) {
+            UUID id = demand.conversation().id();
+            notifications.add(new Notice(demand.ownerId(), "ANSWER:" + id, Notice.Kind.ANSWER, error != null,
+                    error == null ? "L'assistant a répondu" : "L'assistant n'a pas pu répondre",
+                    error == null ? demand.conversation().title() : String.valueOf(error.get("message")), "/assistant/" + id, null));
+        }
     }
 
     private Attempt choose(Demand demand, List<Passage> found) {
@@ -390,11 +402,13 @@ class AnswerService {
             send(new Event("token", Map.of("text", part)));
         }
 
-        /** {@code error} est nulle si tout s'est bien passé. */
-        synchronized void finish(Map<String, Object> error) {
+        /** {@code error} est nulle si tout s'est bien passé. Faux si plus aucune page ne suivait la réponse. */
+        synchronized boolean finish(Map<String, Object> error) {
             end = error == null ? new Event("done", Map.of()) : new Event("error", error);
             send(end);
+            boolean watched = !followers.isEmpty();
             followers.forEach(SseEmitter::complete);
+            return watched;
         }
 
         private void send(Event event) {

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
 import fr.studyhub.shared.AiException;
 import fr.studyhub.shared.InvalidRequestException;
 
@@ -45,19 +47,21 @@ public class Benchmark {
     private final CloudStore cloud;
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Notifications notifications;
     private final List<Question> questions;
 
     private volatile Progress progress;
     private volatile StopSignal stop;
     private volatile String error;
 
-    Benchmark(ModelGateway gateway, ModelCatalog catalog, CloudStore cloud, JdbcClient jdbc, JsonMapper json)
-            throws IOException {
+    Benchmark(ModelGateway gateway, ModelCatalog catalog, CloudStore cloud, JdbcClient jdbc, JsonMapper json,
+            Notifications notifications) throws IOException {
         this.gateway = gateway;
         this.catalog = catalog;
         this.cloud = cloud;
         this.jdbc = jdbc;
         this.json = json;
+        this.notifications = notifications;
         try (var in = new ClassPathResource("ai/comparatif.json").getInputStream()) {
             this.questions = json.readValue(in, new TypeReference<>() {
             });
@@ -131,6 +135,12 @@ public class Benchmark {
             error = "Le comparatif s'est arrêté à cause d'une erreur interne.";
         } finally {
             progress = null;
+        }
+        if (!stop.isRequested()) {
+            String problem = error;
+            notifications.add(new Notice(ownerId, "BENCHMARK", Notice.Kind.MODELS, problem != null,
+                    problem == null ? "Comparatif des modèles fini" : "Le comparatif des modèles n'a pas abouti",
+                    problem == null ? "" : problem, "/parametres/modeles", null));
         }
     }
 

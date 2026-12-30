@@ -22,6 +22,20 @@ export function dateTime(iso: string): string {
   return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+/** Par exemple « aujourd’hui à 15:02 », « hier à 09:30 » ou « 24 déc. à 18:10 ». */
+export function sinceDay(iso: string, now = new Date()): string {
+  const date = new Date(iso)
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  const day =
+    localDay(date) === localDay(now)
+      ? 'aujourd’hui'
+      : localDay(date) === localDay(yesterday)
+        ? 'hier'
+        : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return `${day} à ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+}
+
 /** Jour au format AAAA-MM-JJ, par exemple « 3 mars 2027 ». */
 export function longDay(day: string): string {
   return new Date(`${day}T12:00`).toLocaleDateString('fr-FR', { dateStyle: 'long' })

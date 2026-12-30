@@ -353,3 +353,15 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 | La question affichée est dans l'adresse (`/qcm/{id}?question=6`) | Sans elle, la flèche « en arrière » menait à la première question sans réponse, pas à celle quittée |
 | Le lecteur reçoit l'adresse du QCM par l'état de navigation | Ouvert depuis le cours, il n'affiche pas ce bouton |
 | Seule l'interface change, sans nouveau numéro dans `pom.xml` ni `package.json` | Installée sans redémarrer le serveur |
+
+## Version 1.7.0 : notifications
+
+| Choix | Raison |
+|---|---|
+| Une seule notification par sujet, la nouvelle remplace la précédente | Vingt documents importés ou une synchronisation toutes les cinq minutes rempliraient la liste |
+| Une synchronisation qui n'apporte rien change l'heure, sans se signaler | L'heure reste juste, et la cloche ne s'allume que pour du nouveau |
+| Une préparation de plusieurs cours donne un seul bilan, à la fin | Personne n'a besoin d'une annonce par cours pendant la nuit |
+| Un travail arrêté par la personne n'est pas annoncé, une réponse de l'assistant seulement si sa page est fermée | Elle le sait déjà |
+| L'interface demande la liste toutes les 10 secondes | Un seul utilisateur, sur le même ordinateur : une connexion ouverte en permanence n'apporterait rien |
+| Pas dans les sauvegardes, effacées après 30 jours | Elles parlent de ce qui s'est passé sur cet ordinateur |
+| Pas de cloche sur le téléphone | Rien ne s'y fait en arrière-plan. Son état de synchronisation est déjà dans ses réglages |

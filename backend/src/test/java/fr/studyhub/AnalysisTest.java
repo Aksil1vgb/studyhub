@@ -194,14 +194,24 @@ class AnalysisTest {
         String id = upload("casse.pdf", "%PDF-1.7 rien d'autre".getBytes(StandardCharsets.US_ASCII));
         await(id, "FAILED");
         send(get(url(id)), "").andExpect(jsonPath("$.analysis.error").value(containsString("L'original reste disponible")));
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[0].title").value("Document non lu")).andExpect(jsonPath("$[0].failed").value(true))
+                .andExpect(jsonPath("$[0].link").value("/documents/" + id + "/analyse")));
         send(post(url(id) + "/validate"), "").andExpect(status().isConflict());
         send(put(url(id) + "/sections"), "{\"sections\":[]}").andExpect(status().isConflict());
     }
 
     @Test
     void valideToutUnCours() throws Exception {
-        analysed("a.txt", "Un texte.".getBytes(StandardCharsets.UTF_8));
+        String first = analysed("a.txt", "Un texte.".getBytes(StandardCharsets.UTF_8));
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[0].title").value("Document lu, à relire")).andExpect(jsonPath("$[0].courseTitle").value("Processus"))
+                .andExpect(jsonPath("$[0].link").value("/documents/" + first + "/analyse")));
         analysed("b.md", "# Titre\nUn texte.".getBytes(StandardCharsets.UTF_8));
+        // Une seule annonce pour tout le cours.
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("2 documents lus, à relire"))
+                .andExpect(jsonPath("$[0].link").value("/cours/" + course)));
         send(post("/api/courses/" + course + "/analyses/validate"), "").andExpect(jsonPath("$.documents").value(2));
         send(get("/api/analyses"), "").andExpect(jsonPath("$[*].state").value(contains("VALIDATED", "VALIDATED")));
     }

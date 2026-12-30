@@ -126,7 +126,7 @@ class AnalysisService {
     void search(UUID documentId) {
         UUID versionId = readable(documentId);
         benchmark.requireIdle();
-        finder.start(currentUser.id(), documents.get(documentId).courseId(), versionId,
+        finder.start(currentUser.id(), documents.get(documentId).courseId(), documentId, versionId,
                 models.requireDefault(currentUser.id()));
     }
 

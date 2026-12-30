@@ -311,6 +311,24 @@ class AssistantTest {
         send(get("/api/conversations/" + id + "/answer"), "").andExpect(status().isNoContent());
     }
 
+    @Test
+    void previentQuandLaPageEstFermeeAvantLaFin() throws Exception {
+        String watched = start("Suivie");
+        answer(watched, false);
+        send(get("/api/notifications"), "").andExpect(jsonPath("$.length()").value(0));
+
+        slowAnswer();
+        String id = start("Quittée");
+        MvcResult page = send(post("/api/conversations/" + id + "/answer"), answerJson(false))
+                .andExpect(request().asyncStarted()).andReturn();
+        await().atMost(Duration.ofSeconds(10)).until(() -> sse(page).contains("event:token"));
+        // Le navigateur ferme la connexion.
+        page.getRequest().getAsyncContext().complete();
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[0].title").value("L'assistant a répondu")).andExpect(jsonPath("$[0].detail").value("Quittée"))
+                .andExpect(jsonPath("$[0].link").value("/assistant/" + id)));
+    }
+
     /** Texte complet reçu par une page. */
     private static String received(MvcResult result) {
         return Pattern.compile("\\{\"text\":\"([^\"]*)\"}").matcher(sse(result)).results()

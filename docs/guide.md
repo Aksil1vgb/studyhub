@@ -89,6 +89,8 @@ Version 1.2 : rangement de nouveaux cours. Dans « Mes matières », « Ranger d
 
 Version 1.3 : diaporama. Dans un document PDF, DOCX ou PPTX, « Diaporama » affiche une page à la fois en plein écran. Un clic, Espace, les flèches ou la molette changent de page, Échap quitte, et la lecture reprend à la même page.
 
+Version 1.7 : notifications. La cloche en haut à droite de chaque page annonce ce qui s’est fini pendant que tu faisais autre chose : document analysé et à relire, QCM, synthèse, cartes et exercices prêts, réponse de l’assistant terminée, synchronisation avec le téléphone et son heure. Un échec y est aussi annoncé, avec sa raison. Un clic ouvre la page concernée. Les notifications restent 30 jours, sur l’ordinateur seulement.
+
 Limites : une formule, un schéma ou un tableau complexe est souvent mal lu, surtout sur une page scannée, et une écriture manuscrite n'est pas reconnue. Une réponse peut mal interpréter un passage pourtant bien cité : vérifie-le.
 
 Une question ou une explication peut rester fausse malgré la seconde lecture : le passage du cours fait foi, et « Écarter cette question » la retire.

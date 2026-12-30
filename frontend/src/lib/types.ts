@@ -33,6 +33,22 @@ export interface Outline {
   courses: Course[]
 }
 
+/** Ce qui s'est fini en arrière-plan. */
+export interface Notification {
+  id: string
+  kind: 'DOCUMENT' | 'SUMMARY' | 'FLASHCARDS' | 'QUIZ' | 'EXERCISES' | 'VISUALS' | 'ANSWER' | 'MODELS' | 'SYNC'
+  failed: boolean
+  title: string
+  /** Précision, ou vide. */
+  detail: string
+  /** Page à ouvrir. */
+  link: string
+  /** Nul si elle ne parle pas d'un cours. */
+  courseTitle: string | null
+  createdAt: string
+  read: boolean
+}
+
 export type DocumentRole = 'COURS' | 'TD' | 'TP' | 'CORRECTION' | 'ANNALE' | 'ANNEXE'
 
 export interface CourseDocument {

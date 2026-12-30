@@ -14,6 +14,7 @@ import fr.studyhub.ai.AiTask;
 import fr.studyhub.ai.BackgroundJobs;
 import fr.studyhub.ai.LocalModel;
 import fr.studyhub.ai.StructuredModel;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.shared.InvalidRequestException;
 
 import org.springframework.core.io.ClassPathResource;
@@ -64,12 +65,16 @@ class ItemFinder {
         jobs.stop(new Key(versionId));
     }
 
-    void start(UUID ownerId, UUID courseId, UUID versionId, LocalModel model) {
+    void start(UUID ownerId, UUID courseId, UUID documentId, UUID versionId, LocalModel model) {
         List<PageGroup> groups = PageGroup.split(store.pages(versionId));
         if (groups.isEmpty()) {
             throw new InvalidRequestException("Ce document ne contient aucun texte.");
         }
-        jobs.start(new Key(versionId), groups.stream().mapToInt(PageGroup::size).sum(), run -> {
+        jobs.start(new Key(versionId), groups.stream().mapToInt(PageGroup::size).sum(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.DOCUMENT, "ITEMS", documentId, courseId,
+                        "/documents/" + documentId + "/analyse", state -> "Recherche de passages finie : " + Notice.count(state.found(), "passage trouvé", "passages trouvés"),
+                        "La recherche de passages n'a pas abouti"),
+                run -> {
             for (PageGroup group : groups) {
                 var reply = ai.ask(new AiRequest(ownerId, AiTask.DETECTION, model.name(), model.thinks(false),
                         Set.of(courseId), instructions, List.of(new AiRequest.Message(true, group.prompt())), FORMAT),

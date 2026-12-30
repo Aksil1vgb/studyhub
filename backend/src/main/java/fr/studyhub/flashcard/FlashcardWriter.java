@@ -20,6 +20,7 @@ import fr.studyhub.ai.AiTask;
 import fr.studyhub.ai.BackgroundJobs;
 import fr.studyhub.ai.LocalModel;
 import fr.studyhub.ai.StructuredModel;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.resource.CourseMaterial;
 import fr.studyhub.resource.Origin;
 
@@ -66,7 +67,11 @@ class FlashcardWriter {
 
     /** Les cartes s'ajoutent au fur et à mesure : un arrêt garde celles déjà trouvées. */
     void start(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
-        jobs.start(new Key(courseId), material.pageCount(), run -> material.read(run,
+        jobs.start(new Key(courseId), material.pageCount(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.FLASHCARDS, "FLASHCARDS", courseId, courseId,
+                        "/cours/" + courseId + "/flashcards", state -> "Flashcards prêtes : " + Notice.count(state.found(), "nouvelle carte", "nouvelles cartes"),
+                        "La préparation des cartes n'a pas abouti"),
+                run -> material.read(run,
                 reading -> ai.ask(new AiRequest(ownerId, AiTask.FLASHCARDS, model.name(), model.thinks(false),
                         Set.of(courseId), instructions, List.of(new AiRequest.Message(true, reading.pages().prompt())),
                         FORMAT), run.stop(), Reply.class).filter(reply -> reply.cartes() != null),

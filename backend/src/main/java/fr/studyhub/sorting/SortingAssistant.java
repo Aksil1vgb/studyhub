@@ -93,7 +93,8 @@ class SortingAssistant {
         }
         List<SortingController.Proposal> results = Collections.synchronizedList(new ArrayList<>());
         proposals.put(ownerId, results);
-        jobs.start(key, files.size(), run -> {
+        // Quitter la page arrête ce travail : il n'y a personne à prévenir.
+        jobs.start(key, files.size(), null, run -> {
             for (var file : files) {
                 Optional<SortingController.Proposal> found = ask(ownerId, subject, file, places, model, run.stop());
                 if (run.stop().isRequested()) {

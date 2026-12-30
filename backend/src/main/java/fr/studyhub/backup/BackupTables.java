@@ -22,9 +22,9 @@ public class BackupTables {
     /** Recalculées après une restauration, donc absentes des sauvegardes. */
     public static final List<String> RECOMPUTED = List.of("document_index", "chunk");
 
-    /** Jamais sauvegardées : une clé d'API ne doit pas circuler, et une autorisation d'envoi se redonne. Une file de travail ne reprend pas ailleurs, et un téléphone s'associe à un seul ordinateur. */
+    /** Jamais sauvegardées : une clé d'API ne doit pas circuler, et une autorisation d'envoi se redonne. Une file de travail ne reprend pas ailleurs, et un téléphone s'associe à un seul ordinateur. Une notification parle de ce qui s'est passé ici. */
     public static final List<String> EXCLUDED = List.of("cloud_provider", "cloud_model", "cloud_consent",
-            "quiz_preparation", "phone_pairing");
+            "quiz_preparation", "phone_pairing", "notification");
 
     /** Lues par l'application Android, voir {@code frontend/src/phone/}. */
     static final List<String> PHONE = List.of("subject", "chapter", "course", "course_note", "document",

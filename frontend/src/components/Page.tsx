@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { errorMessage } from '../lib/api'
+import { NotificationBell } from '../features/notifications/NotificationBell'
 import { Button } from './Button'
 import { HistoryArrows } from './HistoryArrows'
 
@@ -22,7 +23,10 @@ export function Page({ title, above, heading, actions, children }: PageProps) {
   useDocumentTitle(title)
   return (
     <div className="mx-auto max-w-5xl px-5 pt-3 pb-8 sm:px-10 sm:pb-10">
-      <HistoryArrows className="mb-2" />
+      <div className="mb-2 flex items-center justify-between">
+        <HistoryArrows />
+        <NotificationBell />
+      </div>
       {above}
       <header className="mb-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         {heading ?? <h1 className="text-3xl font-semibold text-balance">{title}</h1>}

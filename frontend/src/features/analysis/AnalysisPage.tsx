@@ -12,6 +12,7 @@ import type { AnalysisDetails, CourseDocument } from '../../lib/types'
 import { useStudyTime } from '../activity/activity'
 import { DocumentView } from '../documents/DocumentView'
 import { download, isText, useDocument } from '../documents/documents'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { isWaiting, progressText, summary, useAnalysis, useAnalysisAction } from './analysis'
 import { ItemsTab } from './ItemsTab'
 import { OutlineTab } from './OutlineTab'
@@ -45,6 +46,7 @@ function Review({ document, details }: { document: CourseDocument; details: Anal
         </div>
         {ready && <Validation details={details} />}
         {!isWaiting(analysis) && <RestartMenu documentId={document.id} />}
+        <NotificationBell />
       </header>
       {ready ? (
         <Workspace document={document} details={details} />

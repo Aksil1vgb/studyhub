@@ -107,29 +107,45 @@ class AnalysisStore {
         }
     }
 
-    /** Enregistre tout le résultat, sauf si l'analyse a été relancée ou le document supprimé entre-temps. */
-    void complete(Job job, DocumentReader.Reading reading) {
+    /** Enregistre tout le résultat. Faux si l'analyse a été relancée ou le document supprimé entre-temps. */
+    boolean complete(Job job, DocumentReader.Reading reading) {
         if (!lock(job)) {
-            return;
+            return false;
         }
         clear(job.versionId());
         reading.pages().forEach(page -> insertPage(job, page));
         insertSections(job.ownerId(), job.versionId(), reading.sections());
         reading.items().forEach(item -> insertItem(job.ownerId(), job.versionId(), item, ItemView.Origin.RULE));
-        finish(job, AnalysisState.TO_REVIEW, null);
+        return finish(job, AnalysisState.TO_REVIEW, null);
     }
 
-    void fail(Job job, String message) {
-        finish(job, AnalysisState.FAILED, message);
+    boolean fail(Job job, String message) {
+        return finish(job, AnalysisState.FAILED, message);
     }
 
-    private void finish(Job job, AnalysisState state, String error) {
-        jdbc.sql("""
+    private boolean finish(Job job, AnalysisState state, String error) {
+        return jdbc.sql("""
                 update document_analysis set state = :state, error = :error, step = null, step_done = 0, step_total = 0,
                     run_id = null, attempts = 0, revision = revision + 1, updated_at = now()
                 where version_id = :version and run_id = :run
                 """).param("state", state.name()).param("error", error).param("version", job.versionId())
-                .param("run", job.runId()).update();
+                .param("run", job.runId()).update() == 1;
+    }
+
+    /** @param toReview documents du même cours qui attendent une relecture */
+    record Read(UUID documentId, String title, UUID courseId, int toReview) {
+    }
+
+    @Transactional(readOnly = true)
+    Optional<Read> read(Job job) {
+        return jdbc.sql("""
+                select d.id as document_id, d.title, d.course_id,
+                       (select count(*)::int from document other
+                        join lateral (select id from document_version where document_id = other.id order by number desc limit 1) last on true
+                        join document_analysis a on a.version_id = last.id and a.state = 'TO_REVIEW'
+                        where other.course_id = d.course_id) as to_review
+                from document_version v join document d on d.id = v.document_id where v.id = ?
+                """).param(job.versionId()).query(Read.class).optional();
     }
 
     private boolean lock(Job job) {

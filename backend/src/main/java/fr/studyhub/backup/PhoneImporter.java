@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import fr.studyhub.exercise.ExerciseBank;
 import fr.studyhub.flashcard.ReviewMerger;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.quiz.AskedQuestion;
 import fr.studyhub.shared.InvalidRequestException;
 import fr.studyhub.shared.UnusableFileException;
@@ -39,6 +40,26 @@ class PhoneImporter {
      * @param missing éléments d'un cours, d'une carte ou d'un exercice supprimé ici
      */
     record Result(boolean known, int reviews, int quizzes, int exercises, int exams, int notes, long seconds, int missing) {
+
+        /** Ce qui s'est ajouté, en quelques mots. */
+        List<String> news() {
+            List<String> news = new ArrayList<>();
+            add(news, reviews, "révision", "révisions");
+            add(news, quizzes, "série de QCM", "séries de QCM");
+            add(news, exercises, "exercice", "exercices");
+            add(news, exams, "examen blanc", "examens blancs");
+            add(news, notes, "note", "notes");
+            if (seconds >= 60) {
+                news.add(seconds / 60 + " min d'étude");
+            }
+            return news;
+        }
+
+        private static void add(List<String> news, int number, String singular, String plural) {
+            if (number > 0) {
+                news.add(Notice.count(number, singular, plural));
+            }
+        }
     }
 
     private static final class Counts {

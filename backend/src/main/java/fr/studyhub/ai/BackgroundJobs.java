@@ -2,8 +2,12 @@ package fr.studyhub.ai;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
 import fr.studyhub.shared.AiException;
 import fr.studyhub.shared.InvalidRequestException;
 
@@ -27,11 +31,34 @@ public class BackgroundJobs {
     public record State(boolean running, int done, int total, int found, int skipped, String error) {
     }
 
+    /**
+     * Ce qui est annoncé à la fin, sauf si la personne a arrêté elle-même le travail.
+     *
+     * @param topic  travail concerné, unique avec {@code about}
+     * @param about  cours, document ou exercice lu
+     * @param title  phrase qui annonce le résultat
+     * @param failed titre si le travail s'arrête sur une erreur
+     */
+    public record Announcement(UUID ownerId, Notice.Kind kind, String topic, UUID about, UUID courseId, String link,
+            Function<State, String> title, String failed) {
+
+        private Notice notice(State state) {
+            boolean broken = state.error() != null;
+            // Toutes les pages ont eu une réponse inutilisable : il n'y a pas de résultat.
+            boolean unread = !broken && state.found() == 0 && state.skipped() > 0;
+            return new Notice(ownerId, topic + ":" + about, kind, broken || unread, broken || unread ? failed : title.apply(state),
+                    broken ? state.error() : unread ? "Les réponses du modèle étaient inutilisables. Tu peux réessayer." : "",
+                    link, courseId);
+        }
+    }
+
     /** Travail en cours, vu par celui qui l'exécute. */
     public final class Run {
 
         private final Object key;
         private final StopSignal stop = new StopSignal();
+        /** État à la fin : un autre travail peut commencer aussitôt avec la même clé. */
+        private State end;
 
         private Run(Object key) {
             this.key = key;
@@ -49,8 +76,13 @@ public class BackgroundJobs {
 
     private static final Logger log = LoggerFactory.getLogger(BackgroundJobs.class);
 
+    private final Notifications notifications;
     private final Map<Object, State> states = new ConcurrentHashMap<>();
     private final Map<Object, Run> running = new ConcurrentHashMap<>();
+
+    BackgroundJobs(Notifications notifications) {
+        this.notifications = notifications;
+    }
 
     /** Dernier travail depuis le démarrage de l'application, ou nul. */
     public State state(Object key) {
@@ -64,8 +96,8 @@ public class BackgroundJobs {
         }
     }
 
-    /** {@code key} désigne le travail et ce qu'il lit : un seul à la fois par clé. */
-    public void start(Object key, int total, Consumer<Run> work) {
+    /** {@code key} désigne le travail et ce qu'il lit : un seul à la fois par clé. {@code announcement} : nulle si la personne attend devant la page. */
+    public void start(Object key, int total, Announcement announcement, Consumer<Run> work) {
         Run run = begin(key, total);
         Thread.ofVirtual().name("lecture-" + key).start(() -> {
             try {
@@ -75,10 +107,13 @@ public class BackgroundJobs {
             } catch (RuntimeException e) {
                 log.error("Lecture par le modèle arrêtée", e);
             }
+            if (announcement != null && !run.stop.isRequested()) {
+                notifications.add(announcement.notice(run.end));
+            }
         });
     }
 
-    /** Même travail dans le fil qui appelle, jusqu'à la fin. Une erreur est affichée comme d'habitude, puis transmise. */
+    /** Même travail dans le fil qui appelle, jusqu'à la fin, sans annonce. Une erreur est affichée comme d'habitude, puis transmise. */
     public State runNow(Object key, int total, Consumer<Run> work) {
         execute(begin(key, total), work);
         return state(key);
@@ -105,7 +140,7 @@ public class BackgroundJobs {
             throw e;
         } finally {
             String message = error;
-            states.computeIfPresent(run.key, (k, s) ->
+            run.end = states.computeIfPresent(run.key, (k, s) ->
                     new State(false, s.done(), s.total(), s.found(), s.skipped(), message));
             running.remove(run.key);
         }

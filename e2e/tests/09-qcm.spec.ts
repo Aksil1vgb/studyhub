@@ -67,8 +67,7 @@ test('prépare des questions, répond et retravaille les erreurs', async ({ page
       await answer(page, true)
       await page.getByRole('button', { name: 'Valider' }).click()
       await expect(page.getByText('Bonne réponse', { exact: true })).toBeVisible()
-      if (!last) await page.reload() // Une série reprend où elle en était.
-      if (!last) await page.getByRole('button', { name: 'Précédente' }).click()
+      if (!last) await page.reload() // La série reste à la question affichée.
     }
     await page.getByRole('button', { name: 'Terminer' }).click()
     await expect(page.getByText('2 bonnes réponses sur 3')).toBeVisible()

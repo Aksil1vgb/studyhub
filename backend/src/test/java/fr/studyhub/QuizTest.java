@@ -144,6 +144,17 @@ class QuizTest {
                 .withRequestBody(FREE).withRequestBody(matchingJsonPath("$.think", WireMock.equalTo("true")))
                 .withRequestBody(matchingJsonPath("$.messages[1].content", WireMock.containing("(un seul choix juste)"))));
 
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[0].kind").value("QUIZ")).andExpect(jsonPath("$[0].failed").value(false))
+                .andExpect(jsonPath("$[0].title").value("QCM prêt : 1 nouvelle question"))
+                .andExpect(jsonPath("$[0].courseTitle").value("Systèmes")).andExpect(jsonPath("$[0].read").value(false))
+                .andExpect(jsonPath("$[0].link").value("/cours/" + course + "/qcm")));
+        String shown = JsonPath.read(body(send(get("/api/notifications"), "")), "$[0].createdAt");
+        send(post("/api/notifications/read"), "{\"until\":\"%s\"}".formatted(shown)).andExpect(status().isNoContent());
+        send(get("/api/notifications"), "").andExpect(jsonPath("$[*].read").value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is(true))));
+        send(delete("/api/notifications?until=" + shown), "").andExpect(status().isNoContent());
+        send(get("/api/notifications"), "").andExpect(jsonPath("$.length()").value(0));
+
         // Écartée, elle n'est plus posée ni proposée.
         String question = JsonPath.read(body(send(get("/api/courses/" + course + "/quiz/questions"), "")), "$[0].id");
         send(put("/api/quiz/questions/" + question + "/discarded"), "{\"discarded\":true}").andExpect(status().isNoContent());
@@ -175,6 +186,8 @@ class QuizTest {
         stream(FREE, "$.model", ".*", "Je ne sais pas.");
         String document = validated("ordonnancement.pdf");
         write(document);
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[0].title").value("La préparation du QCM n'a pas abouti")).andExpect(jsonPath("$[0].failed").value(true)));
         overview().andExpect(jsonPath("$.writing.skipped").value(1)).andExpect(jsonPath("$.questions.KNOWLEDGE").value(0));
 
         String other = course;
@@ -210,6 +223,10 @@ class QuizTest {
         awaitPreparation("DONE", "FAILED", "DONE");
         preparation().andExpect(jsonPath("$[0].found").value(1)).andExpect(jsonPath("$[1].found").value(0))
                 .andExpect(jsonPath("$[1].message").isNotEmpty()).andExpect(jsonPath("$[2].found").value(1));
+        // Un seul bilan, à la fin de la file.
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> send(get("/api/notifications"), "")
+                .andExpect(jsonPath("$[?(@.kind == 'QUIZ')].title").value("Préparation des QCM finie : 2 questions"))
+                .andExpect(jsonPath("$[0].detail").value("Questions prêtes pour 2 cours sur 3. 1 cours en échec.")));
         // Trois essais, sans relire les autres cours.
         ollama.verify(3, postRequestedFor(urlEqualTo("/api/chat")).withRequestBody(WireMock.containing("Panne volontaire")));
 
@@ -260,6 +277,8 @@ class QuizTest {
         course = first;
         Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
                 overview().andExpect(jsonPath("$.writing.running").value(false)));
+        // La personne a arrêté elle-même : rien à annoncer.
+        send(get("/api/notifications"), "").andExpect(jsonPath("$[?(@.kind == 'QUIZ')]").isEmpty());
     }
 
     // --- Questions écrites à la main

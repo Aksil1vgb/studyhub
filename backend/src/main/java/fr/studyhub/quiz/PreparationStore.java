@@ -117,9 +117,10 @@ class PreparationStore {
                 """).params(message, counted ? job.attempts() : job.attempts() - 1, job.courseId()).update();
     }
 
-    void finish(Job job, State state, int skipped, String message) {
-        jdbc.sql("""
+    /** Faux si l'arrêt a été demandé entre-temps, ou le cours supprimé. */
+    boolean finish(Job job, State state, int skipped, String message) {
+        return jdbc.sql("""
                 update quiz_preparation set state = ?, skipped = ?, message = ? where course_id = ? and state = 'RUNNING'
-                """).params(state.name(), skipped, message, job.courseId()).update();
+                """).params(state.name(), skipped, message, job.courseId()).update() == 1;
     }
 }

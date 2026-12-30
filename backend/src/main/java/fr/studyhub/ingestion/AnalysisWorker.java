@@ -3,6 +3,9 @@ package fr.studyhub.ingestion;
 import java.io.IOException;
 import java.util.Optional;
 
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
@@ -19,12 +22,15 @@ class AnalysisWorker implements SmartLifecycle {
     private final AnalysisStore store;
     private final DocumentReader reader;
     private final AnalysisProperties properties;
+    private final Notifications notifications;
     private volatile Thread thread;
 
-    AnalysisWorker(AnalysisStore store, DocumentReader reader, AnalysisProperties properties) {
+    AnalysisWorker(AnalysisStore store, DocumentReader reader, AnalysisProperties properties,
+            Notifications notifications) {
         this.store = store;
         this.reader = reader;
         this.properties = properties;
+        this.notifications = notifications;
     }
 
     @Override
@@ -83,21 +89,39 @@ class AnalysisWorker implements SmartLifecycle {
 
     private void analyse(AnalysisStore.Job job) throws InterruptedException {
         if (job.attempts() > MAX_ATTEMPTS) {
-            store.fail(job, "L'analyse s'est arrêtée plusieurs fois avant la fin. Le document est peut-être trop lourd "
+            fail(job, "L'analyse s'est arrêtée plusieurs fois avant la fin. Le document est peut-être trop lourd "
                     + "pour la mémoire disponible.");
             return;
         }
         try {
-            store.complete(job, reader.read(job.versionId(), job.format(), store.ocrPages(job), progress(job)));
+            if (store.complete(job, reader.read(job.versionId(), job.format(), store.ocrPages(job), progress(job)))) {
+                store.read(job).ifPresent(document -> toReview(job, document));
+            }
         } catch (IOException | StackOverflowError | OutOfMemoryError e) {
             log.warn("Document {} non analysé", job.versionId(), e);
-            store.fail(job, "Ce document n'a pas pu être lu automatiquement. L'original reste disponible.");
+            fail(job, "Ce document n'a pas pu être lu automatiquement. L'original reste disponible.");
         } catch (RuntimeException e) {
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException();
             }
             log.error("Document {} non analysé", job.versionId(), e);
-            store.fail(job, "Une erreur interne a arrêté l'analyse. L'original reste disponible.");
+            fail(job, "Une erreur interne a arrêté l'analyse. L'original reste disponible.");
+        }
+    }
+
+    /** Une seule annonce par cours : un import de vingt documents ne doit pas en donner vingt. */
+    private void toReview(AnalysisStore.Job job, AnalysisStore.Read document) {
+        boolean alone = document.toReview() <= 1;
+        notifications.add(new Notice(job.ownerId(), "TO_REVIEW:" + document.courseId(), Notice.Kind.DOCUMENT, false,
+                alone ? "Document lu, à relire" : document.toReview() + " documents lus, à relire", alone ? document.title() : "",
+                alone ? "/documents/" + document.documentId() + "/analyse" : "/cours/" + document.courseId(), document.courseId()));
+    }
+
+    private void fail(AnalysisStore.Job job, String message) {
+        if (store.fail(job, message)) {
+            store.read(job).ifPresent(document -> notifications.add(new Notice(job.ownerId(), "UNREADABLE:" + document.documentId(),
+                    Notice.Kind.DOCUMENT, true, "Document non lu", document.title() + ". " + message,
+                    "/documents/" + document.documentId() + "/analyse", document.courseId())));
         }
     }
 

@@ -23,6 +23,7 @@ import fr.studyhub.ai.LocalModel;
 import fr.studyhub.ai.StructuredModel;
 import fr.studyhub.ingestion.ItemType;
 import fr.studyhub.ingestion.ValidatedText;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.resource.CourseMaterial;
 import fr.studyhub.resource.Origin;
 import fr.studyhub.resource.Source;
@@ -97,7 +98,11 @@ class SummaryWriter {
      * première synthèse garde ce qui était déjà trouvé.
      */
     void start(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
-        jobs.start(new Key(courseId), material.pageCount(), run -> {
+        jobs.start(new Key(courseId), material.pageCount(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.SUMMARY, "SUMMARY", courseId, courseId,
+                        "/cours/" + courseId + "/synthese", state -> "Synthèse prête : " + Notice.count(state.found(), "point", "points"),
+                        "La synthèse n'a pas abouti"),
+                run -> {
             boolean first = store.list(ownerId, courseId).stream().allMatch(SummaryWriter::byHand);
             List<SummaryPoint> points = new ArrayList<>();
             boolean complete = false;

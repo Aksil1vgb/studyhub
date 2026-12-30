@@ -9,6 +9,9 @@ import fr.studyhub.ai.Benchmark;
 import fr.studyhub.ai.LocalModel;
 import fr.studyhub.ai.ModelCatalog;
 import fr.studyhub.ingestion.ValidatedText;
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
+import fr.studyhub.quiz.PreparationStore.Entry;
 import fr.studyhub.quiz.PreparationStore.Job;
 import fr.studyhub.quiz.PreparationStore.State;
 import fr.studyhub.resource.CourseMaterial;
@@ -37,16 +40,18 @@ class PreparationWorker implements SmartLifecycle {
     private final ValidatedText texts;
     private final ModelCatalog models;
     private final Benchmark benchmark;
+    private final Notifications notifications;
     private final Duration retryDelay;
     private volatile Thread thread;
 
     PreparationWorker(PreparationStore store, QuizWriter writer, ValidatedText texts, ModelCatalog models,
-            Benchmark benchmark, @Value("${studyhub.quiz.retry-delay}") Duration retryDelay) {
+            Benchmark benchmark, Notifications notifications, @Value("${studyhub.quiz.retry-delay}") Duration retryDelay) {
         this.store = store;
         this.writer = writer;
         this.texts = texts;
         this.models = models;
         this.benchmark = benchmark;
+        this.notifications = notifications;
         this.retryDelay = retryDelay;
     }
 
@@ -120,14 +125,14 @@ class PreparationWorker implements SmartLifecycle {
             List<UUID> documents = texts.toRead(job.ownerId()).getOrDefault(job.courseId(), ValidatedText.NOTHING).documentIds();
             material = CourseMaterial.of(job.ownerId(), job.courseId(), documents, texts);
         } catch (InvalidRequestException e) {
-            store.finish(job, State.FAILED, 0, e.getMessage());
+            finish(job, State.FAILED, 0, e.getMessage());
             return true;
         }
         store.started(job);
         try {
             var result = writer.write(job.ownerId(), job.courseId(), material, model, () -> store.isRunning(job));
             // Arrêté depuis la page du cours : seul ce cours s'arrête.
-            store.finish(job, result.done() < result.total() ? State.STOPPED : State.DONE, result.skipped(), null);
+            finish(job, result.done() < result.total() ? State.STOPPED : State.DONE, result.skipped(), null);
             return true;
         } catch (InvalidRequestException e) {
             // Une rédaction demandée à la main est en cours pour ce cours.
@@ -153,7 +158,23 @@ class PreparationWorker implements SmartLifecycle {
             store.postpone(job, message, true);
             return false;
         }
-        store.finish(job, State.FAILED, 0, message);
+        finish(job, State.FAILED, 0, message);
         return true;
+    }
+
+    /** Le dernier cours de la file annonce le bilan de tous. */
+    private void finish(Job job, State state, int skipped, String message) {
+        if (!store.finish(job, state, skipped, message) || store.isPending(job.ownerId())) {
+            return;
+        }
+        List<Entry> courses = store.list(job.ownerId());
+        int found = courses.stream().mapToInt(Entry::found).sum();
+        int ready = (int) courses.stream().filter(course -> course.found() > 0).count();
+        int failed = (int) courses.stream().filter(course -> course.state() == State.FAILED).count();
+        notifications.add(new Notice(job.ownerId(), "PREPARATION", Notice.Kind.QUIZ, ready == 0 && failed > 0,
+                "Préparation des QCM finie : " + Notice.count(found, "question", "questions"),
+                "Questions prêtes pour %d cours sur %d.".formatted(ready, courses.size())
+                        + (failed == 0 ? "" : " " + Notice.count(failed, "cours en échec.", "cours en échec.")),
+                "/matieres", null));
     }
 }

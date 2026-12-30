@@ -103,11 +103,18 @@ class PhoneSyncTest {
         // Le jeton n'est gardé que sous forme d'empreinte.
         assertThat(jdbc.queryForObject("select token_hash from phone_pairing", String.class)).isNotEqualTo(token);
 
+        assertThat(notification()).containsEntry("title", "Synchronisation faite avec le téléphone")
+                .containsEntry("detail", "1 min d'étude, cours mis à jour sur le téléphone.").containsEntry("read_at", null);
+        jdbc.update("update notification set read_at = now()");
+
         // Rien de nouveau : rien n'est renvoyé, et le temps n'est pas compté deux fois.
         Answers second = talk(hello(null).formatted(token), 60, first.courses.path("digest").asString());
         assertThat(second.received.path("added").path("known").asBoolean()).isTrue();
         assertThat(second.courses.path("size").asLong()).isZero();
         assertThat(jdbc.queryForObject("select seconds from study_time", Integer.class)).isEqualTo(60);
+
+        // L'heure change, sans rien signaler.
+        assertThat(notification()).containsEntry("detail", "Rien de nouveau.").doesNotContainEntry("read_at", null);
 
         // Une donnée change ici : les cours repartent.
         jdbc.update("update course set title = 'Autre titre'");
@@ -177,6 +184,10 @@ class PhoneSyncTest {
     }
 
     // --- Le téléphone
+
+    private java.util.Map<String, Object> notification() {
+        return jdbc.queryForMap("select title, detail, read_at from notification");
+    }
 
     private record Answers(JsonNode welcome, JsonNode received, JsonNode courses, Set<String> entries) {
     }

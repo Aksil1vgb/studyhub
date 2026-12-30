@@ -11,12 +11,19 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.net.ssl.SSLSocket;
 
+import fr.studyhub.notification.Notice;
+import fr.studyhub.notification.Notifications;
 import fr.studyhub.shared.InvalidRequestException;
 import fr.studyhub.shared.UnusableFileException;
 
@@ -64,13 +71,16 @@ class PhoneSync {
     private final PhoneCertificate certificate;
     private final PhoneImporter importer;
     private final BackupService backups;
+    private final Notifications notifications;
     private final JsonMapper json;
 
-    PhoneSync(PhonePairing pairing, PhoneCertificate certificate, PhoneImporter importer, BackupService backups, JsonMapper json) {
+    PhoneSync(PhonePairing pairing, PhoneCertificate certificate, PhoneImporter importer, BackupService backups,
+            Notifications notifications, JsonMapper json) {
         this.pairing = pairing;
         this.certificate = certificate;
         this.importer = importer;
         this.backups = backups;
+        this.notifications = notifications;
         this.json = json;
     }
 
@@ -116,11 +126,38 @@ class PhoneSync {
             return;
         }
         write(out, welcome);
-        write(out, receive(owner.get(), hello.device(), read(in, LARGE, PhoneFile.class)));
-        send(owner.get(), read(in, LARGE, Wanted.class), out);
+        Received received = receive(owner.get(), hello.device(), read(in, LARGE, PhoneFile.class));
+        write(out, received);
+        Courses sent = send(owner.get(), read(in, LARGE, Wanted.class), out);
         // Le téléphone confirme que tout est rangé.
         read(in, SMALL, Object.class);
         pairing.synced(owner.get(), hello.device());
+        announce(owner.get(), hello.device(), received, sent);
+    }
+
+    /** Le téléphone revient toutes les cinq minutes : un échange qui n'apporte rien change seulement l'heure. */
+    private void announce(UUID owner, UUID device, Received received, Courses sent) {
+        String problem = Stream.of(received.error(), sent.error()).filter(Objects::nonNull).collect(Collectors.joining(" "));
+        List<String> news = new ArrayList<>();
+        if (received.added() != null) {
+            news.addAll(received.added().news());
+        }
+        if (sent.size() > 0) {
+            news.add("cours mis à jour sur le téléphone");
+        }
+        Notice notice = new Notice(owner, "SYNC:" + device, Notice.Kind.SYNC, !problem.isEmpty(),
+                problem.isEmpty() ? "Synchronisation faite avec le téléphone" : "Synchronisation incomplète avec le téléphone",
+                !problem.isEmpty() ? problem : news.isEmpty() ? "Rien de nouveau." : sentence(news), "/parametres", null);
+        if (problem.isEmpty() && news.isEmpty()) {
+            notifications.refresh(notice);
+        } else {
+            notifications.add(notice);
+        }
+    }
+
+    private static String sentence(List<String> parts) {
+        String text = String.join(", ", parts);
+        return text.substring(0, 1).toUpperCase() + text.substring(1) + ".";
     }
 
     private Received receive(UUID owner, UUID device, PhoneFile file) {
@@ -137,20 +174,18 @@ class PhoneSync {
         }
     }
 
-    private void send(UUID owner, Wanted wanted, DataOutputStream out) throws IOException {
+    private Courses send(UUID owner, Wanted wanted, DataOutputStream out) throws IOException {
         Optional<BackupService.PhoneCopy> copy;
         try {
             copy = backups.forPhone(owner, wanted.have() == null ? Set.of() : wanted.have(), wanted.digest());
         } catch (InvalidRequestException e) {
-            write(out, new Courses(e.getMessage(), null, 0));
-            return;
+            return courses(out, new Courses(e.getMessage(), null, 0));
         }
         if (copy.isEmpty()) {
-            write(out, new Courses(null, wanted.digest(), 0));
-            return;
+            return courses(out, new Courses(null, wanted.digest(), 0));
         }
         try (InputStream file = Files.newInputStream(copy.get().file())) {
-            write(out, new Courses(null, copy.get().digest(), Files.size(copy.get().file())));
+            Courses courses = courses(out, new Courses(null, copy.get().digest(), Files.size(copy.get().file())));
             byte[] buffer = new byte[1 << 16];
             for (int read = file.read(buffer); read != -1; read = file.read(buffer)) {
                 out.writeInt(read);
@@ -158,9 +193,15 @@ class PhoneSync {
             }
             out.writeInt(0);
             out.flush();
+            return courses;
         } finally {
             Files.deleteIfExists(copy.get().file());
         }
+    }
+
+    private Courses courses(DataOutputStream out, Courses courses) throws IOException {
+        write(out, courses);
+        return courses;
     }
 
     private <T> T read(DataInputStream in, int limit, Class<T> type) throws IOException {

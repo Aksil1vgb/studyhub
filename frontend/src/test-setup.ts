@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 
 afterEach(cleanup)
 
@@ -12,3 +12,6 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.open = false
   this.dispatchEvent(new Event('close'))
 }
+
+// Le faux serveur de chaque test ne connaît que sa page. La cloche, présente sur toutes, a son propre test.
+vi.mock('./features/notifications/NotificationBell', () => ({ NotificationBell: () => null }))

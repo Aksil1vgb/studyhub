@@ -14,6 +14,7 @@ import { useCloud } from '../cloud/cloud'
 import { useCourses } from '../courses/courses'
 import { useAiStatus } from '../models/models'
 import { useSubjects } from '../subjects/subjects'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { CloudFailure } from './CloudFailure'
 import { Composer } from './Composer'
 import {
@@ -184,7 +185,10 @@ function Chat({ details, status, retryStatus, subjects, courses, search, cloud, 
 
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col px-5 pt-3 sm:px-10 md:min-h-dvh">
-      <HistoryArrows className="mb-2" />
+      <div className="mb-2 flex items-center justify-between">
+        <HistoryArrows />
+        <NotificationBell />
+      </div>
       <header className="mb-8 flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold text-balance wrap-anywhere">{conversation?.title ?? 'Assistant IA'}</h1>
         {conversation && <ConversationMenu conversation={conversation} />}

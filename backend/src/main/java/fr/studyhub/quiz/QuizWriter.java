@@ -33,6 +33,7 @@ import fr.studyhub.ai.LocalModel;
 import fr.studyhub.ai.StructuredModel;
 import fr.studyhub.ai.Tally;
 import fr.studyhub.ai.Tally.Outcome;
+import fr.studyhub.notification.Notice;
 import fr.studyhub.resource.CourseMaterial;
 import fr.studyhub.resource.Origin;
 import fr.studyhub.resource.Source;
@@ -125,7 +126,11 @@ class QuizWriter {
 
     /** Les questions s'ajoutent au fur et à mesure : un arrêt garde celles déjà vérifiées. */
     void start(UUID ownerId, UUID courseId, CourseMaterial material, LocalModel model) {
-        jobs.start(new Key(courseId), material.pageCount(), run -> read(ownerId, courseId, material, model, run));
+        jobs.start(new Key(courseId), material.pageCount(),
+                new BackgroundJobs.Announcement(ownerId, Notice.Kind.QUIZ, "QUIZ", courseId, courseId,
+                        "/cours/" + courseId + "/qcm", state -> "QCM prêt : " + Notice.count(state.found(), "nouvelle question", "nouvelles questions"),
+                        "La préparation du QCM n'a pas abouti"),
+                run -> read(ownerId, courseId, material, model, run));
     }
 
     /** Même rédaction, en attendant la fin. {@code wanted} est relu une fois l'arrêt possible, pour n'en perdre aucun. */
