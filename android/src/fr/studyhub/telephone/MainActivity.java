@@ -37,7 +37,7 @@ import org.json.JSONObject;
 
 /**
  * Affiche l'interface de StudyHub, contenue dans l'application, et lui donne les cours copiés de l'ordinateur.
- * L'application n'a pas le droit d'utiliser Internet : Android refuserait toute connexion.
+ * La page n'a jamais accès au réseau. Seul {@link Meeting} l'utilise, sur le partage de connexion du téléphone.
  */
 public final class MainActivity extends Activity {
 
@@ -61,8 +61,11 @@ public final class MainActivity extends Activity {
     private WebView web;
     private View fullscreen;
     private WebChromeClient.CustomViewCallback fullscreenEnd;
-    private CourseCopy copy;
+    /** Gardés si l'écran est recréé : un échange avec l'ordinateur peut durer plus longtemps que lui. */
+    private static CourseCopy copy;
+    private static Computer computer;
     private Changes changes;
+    private volatile Meeting meeting;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -81,11 +84,18 @@ public final class MainActivity extends Activity {
             explain(R.string.broken_engine);
             return;
         }
-        copy = new CourseCopy(getFilesDir());
-        if (!importing) {
-            copy.recover();
-        }
         changes = Changes.of(this);
+        if (copy == null) {
+            copy = new CourseCopy(getFilesDir());
+            copy.recover();
+            final Changes list = changes;
+            computer = new Computer(getFilesDir(), copy, new Computer.Progression() {
+                @Override
+                public String all() {
+                    return list.all();
+                }
+            });
+        }
         // Seulement dans une version d'essai, construite avec DEBUG=1.
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web = new WebView(this);
@@ -95,6 +105,7 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
         web.setBackgroundColor(getColor(R.color.background));
         web.setWebViewClient(new Pages(new Site(new Assets(), copy)));
         web.setWebChromeClient(new Fullscreen());
@@ -129,6 +140,47 @@ public final class MainActivity extends Activity {
         if (web != null) {
             web.saveState(state);
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (web != null) {
+            meeting = new Meeting(this, computer, changes, new Meeting.Listener() {
+                @Override
+                public void changed() {
+                    MainActivity.this.send("ordinateur");
+                }
+
+                @Override
+                public void coursesChanged() {
+                    MainActivity.this.send("ordinateur");
+                    MainActivity.this.send("cours");
+                }
+            });
+            meeting.start();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (meeting != null) {
+            meeting.end();
+            meeting = null;
+        }
+    }
+
+    /** Prévient la page, depuis n'importe quel fil. L'écran a pu être recréé entre-temps. */
+    private static void send(final String event) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                if (shown != null && shown.web != null) {
+                    shown.web.evaluateJavascript("window.dispatchEvent(new Event('" + event + "'))", null);
+                }
+            }
+        });
     }
 
     @Override
@@ -363,6 +415,54 @@ public final class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** Voir `ComputerState` dans `frontend/src/phone/bridge.ts`. */
+        @JavascriptInterface
+        public String computer() {
+            Meeting now = meeting;
+            try {
+                int percent = now == null ? -1 : now.percent();
+                String error = now == null ? null : now.error();
+                return new JSONObject().put("paired", computer.paired()).put("syncedAt", computer.lastSync())
+                        .put("sharing", now != null && now.sharing()).put("pairing", now != null && now.pairing())
+                        .put("percent", percent < 0 ? JSONObject.NULL : percent)
+                        .put("error", error == null ? JSONObject.NULL : error).toString();
+            } catch (org.json.JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        /** Faux si ce n'est pas un code complet. L'association se fait au prochain appel de l'ordinateur. */
+        @JavascriptInterface
+        public boolean pair(String code) {
+            Meeting now = meeting;
+            if (now == null || !Computer.isCode(code)) {
+                return false;
+            }
+            now.ask(code);
+            return true;
+        }
+
+        @JavascriptInterface
+        public void cancelPairing() {
+            Meeting now = meeting;
+            if (now != null) {
+                now.cancelCode();
+            }
+        }
+
+        @JavascriptInterface
+        public void sync() {
+            Meeting now = meeting;
+            if (now != null) {
+                now.ask(null);
+            }
+        }
+
+        @JavascriptInterface
+        public void unpair() {
+            computer.forget();
         }
 
         @JavascriptInterface

@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -28,8 +29,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Cours copiés de l'ordinateur, lus dans une sauvegarde ZIP de StudyHub.
- * Une copie incomplète ne remplace jamais la précédente. N'utilise rien d'Android, pour être testé sur un ordinateur.
+ * Cours copiés de l'ordinateur, lus dans une sauvegarde ZIP de StudyHub ou dans ce qu'il envoie par le partage de connexion.
+ * Une copie incomplète ne remplace jamais la précédente. Les documents, qui ne changent jamais, sont rangés à part :
+ * un envoi peut laisser de côté ceux qui sont déjà là. N'utilise rien d'Android, pour être testé sur un ordinateur.
  */
 final class CourseCopy {
 
@@ -57,23 +59,104 @@ final class CourseCopy {
     /** Place à laisser libre sur le téléphone. */
     private static final long MARGIN = 100L << 20;
 
+    private static final String DIGEST = "empreinte";
+
+    /** Données, et pour chaque document le numéro de sa version (`versions/`). */
     private final File current;
     private final File next;
     private final File old;
+    /** Contenu de chaque version. */
+    private final File documents;
 
     CourseCopy(File directory) {
         current = new File(directory, "cours");
         next = new File(directory, "cours.nouveau");
         old = new File(directory, "cours.ancien");
+        documents = new File(directory, "documents");
     }
 
-    /** Remet de l'ordre si l'application a été arrêtée pendant un import. À appeler au démarrage. */
-    void recover() {
+    /** Remet de l'ordre si l'application a été arrêtée pendant une copie. À appeler au démarrage. */
+    synchronized void recover() {
         if (!current.exists() && old.exists()) {
             old.renameTo(current);
         }
         delete(old);
         delete(next);
+        try {
+            modernize();
+        } catch (IOException | JSONException e) {
+            // Les documents restent lisibles à leur ancienne place.
+            return;
+        }
+        // Rien n'est affiché à cet instant : aucun document remplacé n'est encore ouvert.
+        Set<String> used = versions();
+        String[] kept = documents.list();
+        for (String version : kept == null ? new String[0] : kept) {
+            if (!used.contains(version)) {
+                new File(documents, version).delete();
+            }
+        }
+    }
+
+    /** Jusqu'à la 1.5, chaque document était dans la copie, sous son propre nom. */
+    private void modernize() throws IOException, JSONException {
+        File files = new File(current, "fichiers");
+        if (!files.isDirectory()) {
+            return;
+        }
+        File versions = new File(current, "versions");
+        versions.mkdirs();
+        documents.mkdirs();
+        for (Map.Entry<String, JSONObject> document : latest(new File(current, "donnees/document_version.jsonl"), null).entrySet()) {
+            String version = document.getValue().getString("id");
+            File file = new File(files, document.getKey());
+            if (document.getKey().matches(UUID) && version.matches(UUID) && file.isFile()) {
+                note(versions, document.getKey(), version);
+                if (!file.renameTo(new File(documents, version))) {
+                    throw new IOException("Document impossible à déplacer");
+                }
+            }
+        }
+        delete(files);
+    }
+
+    /** Versions de documents déjà sur le téléphone. */
+    synchronized Set<String> versions() {
+        Set<String> found = new HashSet<>();
+        String[] ids = new File(current, "versions").list();
+        for (String id : ids == null ? new String[0] : ids) {
+            String version = version(id);
+            if (version != null && new File(documents, version).isFile()) {
+                found.add(version);
+            }
+        }
+        return found;
+    }
+
+    /** Empreinte donnée par l'ordinateur avec cette copie, ou nul si elle vient d'un fichier. */
+    synchronized String digest() {
+        File file = new File(current, DIGEST);
+        try {
+            return file.isFile() ? text(file) : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private String version(String document) {
+        File file = new File(current, "versions/" + document);
+        try {
+            String version = file.isFile() ? text(file) : "";
+            return version.matches(UUID) ? version : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static void note(File versions, String document, String version) throws IOException {
+        try (OutputStream out = new FileOutputStream(new File(versions, document))) {
+            out.write(version.getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     /** Fichier à servir pour cette adresse, ou nul s'il n'existe pas. */
@@ -84,16 +167,27 @@ final class CourseCopy {
         if (data.matches()) {
             found = new File(current, "donnees/" + data.group(1));
         } else if (file.matches()) {
-            found = new File(current, "fichiers/" + file.group(1));
+            String version = version(file.group(1));
+            found = version != null ? new File(documents, version) : new File(current, "fichiers/" + file.group(1));
         }
         return found != null && found.isFile() ? found : null;
     }
 
     /** @param size taille de l'archive, ou 0 si elle est inconnue */
     void replace(InputStream archive, long size, Progress progress) throws IOException {
+        replace(archive, size, null, progress);
+    }
+
+    /** @param digest voir {@link #digest} */
+    synchronized void replace(InputStream archive, long size, String digest, Progress progress) throws IOException {
         delete(next);
         try {
             read(archive, size, progress);
+            if (digest != null) {
+                try (OutputStream out = new FileOutputStream(new File(next, DIGEST))) {
+                    out.write(digest.getBytes(StandardCharsets.UTF_8));
+                }
+            }
             delete(old);
             if (current.exists() && !current.renameTo(old)) {
                 throw new IOException("Copie précédente impossible à déplacer");
@@ -151,15 +245,44 @@ final class CourseCopy {
                 throw new Refused(INCOMPLETE);
             }
         }
-        if (!digests.keySet().containsAll(versions.values())) {
-            throw new Refused(INCOMPLETE);
+        for (String version : versions.values()) {
+            if (!digests.containsKey(version) && !new File(documents, version).isFile()) {
+                throw new Refused(INCOMPLETE);
+            }
         }
-        keepLatest(new File(data, "document_version.jsonl"), files, digests);
+        keepLatest(new File(data, "document_version.jsonl"), files, digests, versions.values());
         progress.at(100);
     }
 
-    /** Vérifie chaque fichier, puis le nomme d'après son document. Les versions précédentes ne servent pas ici. */
-    private static void keepLatest(File rows, File files, Map<String, String> digests) throws IOException {
+    /**
+     * Vérifie chaque fichier reçu, puis range la dernière version de chaque document. Les précédentes ne servent pas ici.
+     * Ranger avant de remplacer la copie ne gêne pas l'ancienne : une version ne change jamais.
+     */
+    private void keepLatest(File rows, File files, Map<String, String> digests, Collection<String> described) throws IOException {
+        File versions = directory("versions");
+        documents.mkdirs();
+        try {
+            for (Map.Entry<String, JSONObject> kept : latest(rows, digests).entrySet()) {
+                String version = kept.getValue().getString("id");
+                if (!described.contains(version)) {
+                    continue;
+                }
+                if (!kept.getKey().matches(UUID)) {
+                    throw new Refused(INCOMPLETE);
+                }
+                note(versions, kept.getKey(), version);
+                if (digests.containsKey(version) && !new File(files, version).renameTo(new File(documents, version))) {
+                    throw new IOException("Document impossible à ranger");
+                }
+            }
+        } catch (JSONException e) {
+            throw new Refused(INCOMPLETE);
+        }
+        delete(files);
+    }
+
+    /** Dernière version de chaque document. Refuse un fichier dont l'empreinte n'est pas celle de sa ligne. */
+    private static Map<String, JSONObject> latest(File rows, Map<String, String> digests) throws IOException, JSONException {
         Map<String, JSONObject> latest = new HashMap<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(rows), StandardCharsets.UTF_8))) {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
@@ -167,11 +290,8 @@ final class CourseCopy {
                     continue;
                 }
                 JSONObject version = new JSONObject(line);
-                String digest = digests.get(version.getString("id"));
-                if (digest == null) {
-                    continue;
-                }
-                if (!digest.equals(version.getString("sha256").trim())) {
+                String digest = digests == null ? null : digests.get(version.getString("id"));
+                if (digest != null && !digest.equals(version.getString("sha256").trim())) {
                     throw new Refused(INCOMPLETE);
                 }
                 JSONObject known = latest.get(version.getString("document_id"));
@@ -179,22 +299,8 @@ final class CourseCopy {
                     latest.put(version.getString("document_id"), version);
                 }
             }
-            for (Map.Entry<String, JSONObject> kept : latest.entrySet()) {
-                if (!kept.getKey().matches(UUID)) {
-                    throw new Refused(INCOMPLETE);
-                }
-                String version = kept.getValue().getString("id");
-                if (!new File(files, version).renameTo(new File(files, kept.getKey()))) {
-                    throw new IOException("Document impossible à nommer");
-                }
-                digests.remove(version);
-            }
-        } catch (JSONException e) {
-            throw new Refused(INCOMPLETE);
         }
-        for (String version : digests.keySet()) {
-            new File(files, version).delete();
-        }
+        return latest;
     }
 
     /** Identifiant de version de chaque fichier de l'archive. */

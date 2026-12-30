@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
@@ -77,14 +78,54 @@ class BackupWriter {
             for (String table : BackupTables.IN_ORDER) {
                 writeRows(zip, table, ownerId);
             }
-            // Les PDF sont déjà compressés : recommencer coûterait beaucoup de temps sans rien gagner.
-            zip.setLevel(Deflater.NO_COMPRESSION);
-            for (var file : files.entrySet()) {
-                zip.putNextEntry(new ZipEntry(file.getValue()));
-                Files.copy(storage.path(file.getKey()), zip);
-                zip.closeEntry();
-            }
+            writeFiles(zip, files);
             writeNotes(zip, ownerId, paths);
+        }
+    }
+
+    /**
+     * Même format, avec seulement ce que lit l'application Android : ses tables, et la dernière version de chaque document.
+     * Les documents de {@code have} restent dans la description, sans leur contenu.
+     *
+     * @return empreinte de ces données. Si elle vaut {@code known}, rien n'est écrit
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    String writeForPhone(UUID ownerId, Path target, Set<UUID> have, String known) throws IOException {
+        StringBuilder digests = new StringBuilder().append(tables.schemaVersion());
+        for (String table : BackupTables.PHONE) {
+            digests.append(' ').append(jdbc.sql("select md5(coalesce(string_agg(row, '' order by row), '')) from "
+                    + "(select md5(to_jsonb(t)::text) as row from " + table + " t where owner_id = ?) r")
+                    .param(ownerId).query(String.class).single());
+        }
+        String digest = UUID.nameUUIDFromBytes(digests.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        if (digest.equals(known)) {
+            return digest;
+        }
+        Set<UUID> latest = Set.copyOf(jdbc.sql("""
+                select distinct on (document_id) id from document_version where owner_id = ? order by document_id, number desc
+                """).param(ownerId).query(UUID.class).list());
+        Map<UUID, String> files = locateFiles(ownerId, new ArchivePaths());
+        files.keySet().retainAll(latest);
+        try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(target)))) {
+            zip.setLevel(Deflater.BEST_SPEED);
+            put(zip, Manifest.ENTRY, json.writeValueAsString(
+                    new Manifest(Manifest.FORMAT, tables.schemaVersion(), Instant.now(), files)));
+            for (String table : BackupTables.PHONE) {
+                writeRows(zip, table, ownerId);
+            }
+            files.keySet().removeAll(have);
+            writeFiles(zip, files);
+        }
+        return digest;
+    }
+
+    /** Les PDF sont déjà compressés : recommencer coûterait beaucoup de temps sans rien gagner. */
+    private void writeFiles(ZipOutputStream zip, Map<UUID, String> files) throws IOException {
+        zip.setLevel(Deflater.NO_COMPRESSION);
+        for (var file : files.entrySet()) {
+            zip.putNextEntry(new ZipEntry(file.getValue()));
+            Files.copy(storage.path(file.getKey()), zip);
+            zip.closeEntry();
         }
     }
 

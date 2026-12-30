@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import fr.studyhub.auth.CurrentUser;
 import fr.studyhub.exercise.ExerciseBank;
 import fr.studyhub.flashcard.ReviewMerger;
 import fr.studyhub.quiz.AskedQuestion;
@@ -61,19 +60,16 @@ class PhoneImporter {
     private final JsonMapper json;
     private final ReviewMerger reviews;
     private final TransactionTemplate transaction;
-    private final CurrentUser currentUser;
 
-    PhoneImporter(JdbcClient jdbc, JsonMapper json, ReviewMerger reviews, TransactionTemplate transaction,
-            CurrentUser currentUser) {
+    PhoneImporter(JdbcClient jdbc, JsonMapper json, ReviewMerger reviews, TransactionTemplate transaction) {
         this.jdbc = jdbc;
         this.json = json;
         this.reviews = reviews;
         this.transaction = transaction;
-        this.currentUser = currentUser;
     }
 
     /** Tout est ajouté, ou rien. */
-    Result add(PhoneFile file) {
+    Result add(UUID owner, PhoneFile file) {
         if (file.format() == null || file.device() == null || file.last() == null || file.changes() == null) {
             throw new UnusableFileException("Ce fichier n'est pas une progression du téléphone. "
                     + "Choisis celui que tu as enregistré dans les paramètres de l'application.");
@@ -83,7 +79,7 @@ class PhoneImporter {
                     "Ce fichier vient d'une application plus récente. Mets d'abord à jour StudyHub sur cet ordinateur.");
         }
         try {
-            return transaction.execute(status -> new Import(currentUser.id(), file).run());
+            return transaction.execute(status -> new Import(owner, file).run());
         } catch (DataAccessException | JacksonException | DateTimeException | IllegalArgumentException | NullPointerException e) {
             UnusableFileException damaged = new UnusableFileException(
                     "Ce fichier est incomplet ou abîmé. Rien n'a été changé dans StudyHub.");

@@ -47,6 +47,11 @@ beforeEach(() => {
     forget: (table, key) => saved.delete(`${table} ${key}`),
     choose: () => undefined,
     export: () => undefined,
+    computer: () => '{}',
+    pair: () => false,
+    cancelPairing: () => undefined,
+    sync: () => undefined,
+    unpair: () => undefined,
   }
   reset()
 })

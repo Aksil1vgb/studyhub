@@ -321,12 +321,27 @@ Conception validée par Accyl le 23 décembre 2026, avant la première ligne de 
 |---|---|
 | Aucun serveur sur le téléphone ni sur Internet : un moteur en TypeScript répond à la place de l'API | Les cours doivent s'ouvrir sans réseau et ordinateur éteint. Rien ne devient accessible à d'autres |
 | Même interface React, avec quelques conditions `phone` | Une seconde interface en Kotlin demanderait de tout écrire et corriger deux fois |
-| Les cours arrivent par la sauvegarde ZIP existante | Son format est déjà testé, et l'ordinateur n'a rien à changer. Une synchronisation par le réseau demanderait d'ouvrir StudyHub |
+| Les cours arrivent par la sauvegarde ZIP existante | Son format est déjà testé, et l'ordinateur n'a rien à changer. Il sert toujours quand le partage de connexion n'est pas possible |
 | Les changements du téléphone sont gardés à part de la copie | Une nouvelle copie remplace la précédente sans rien perdre |
 | La date de révision d'une carte est recalculée depuis toutes ses révisions | Celles des deux appareils s'additionnent, sans conflit |
-| La progression revient par un fichier, pas par le Wi-Fi | Le Wi-Fi demanderait d'ouvrir StudyHub au réseau et de donner Internet à l'application. Les cours deviendraient visibles des autres appareils |
 | L'ordinateur retient le dernier changement reçu de chaque téléphone (`V15`) | Le même fichier peut être importé deux fois. Les dates ne suffiraient pas : deux horloges ne sont jamais d'accord |
 | Un texte changé des deux côtés est gardé deux fois | Choisir à la place de la personne pourrait effacer le bon |
 | Pas d'IA | Choix de la personne le 29 décembre 2026 : tout doit marcher hors ligne |
-| Java et une WebView, sans bibliothèque | Quatre classes suffisent. L'application pèse 3 Mo |
-| Aucune permission, sauvegarde Android désactivée | Les cours ne quittent pas le téléphone |
+| Java et une WebView, sans bibliothèque | Quelques classes suffisent. L'application pèse 3 Mo |
+| Sauvegarde Android désactivée | Les cours ne partent pas chez Google |
+
+## Version 1.6.0 : synchronisation par le partage de connexion
+
+| Choix | Raison |
+|---|---|
+| Seulement par le partage de connexion du téléphone | Choix de la personne le 30 décembre 2026 |
+| L'ordinateur appelle le téléphone, jamais l'inverse | Rien n'est ouvert sur l'ordinateur : ni port, ni règle de pare-feu, sur aucun réseau |
+| Il n'appelle que si le nom du réseau est celui de l'association | Sur le Wi-Fi de la maison ou de l'université, il ne cherche personne |
+| `scripts/reseau.ps1` note la passerelle et le nom du réseau dans un fichier | Un conteneur ne voit pas les réseaux de Windows. Sur un partage, la passerelle est le téléphone : aucune recherche à faire |
+| Un code de 16 caractères tapé une fois, et un certificat retenu par le téléphone | Aucune autorité ne connaît ces deux appareils. Chacun signe avec le code le certificat qu'il voit : un intermédiaire serait démasqué. 80 bits ne se devinent pas |
+| L'ordinateur présente le certificat, alors qu'il a ouvert la connexion | Java crée un certificat avec `keytool`, livré avec lui. Android demanderait une bibliothèque |
+| Des messages courts sur TLS, sans HTTP | Un échange a quatre étapes. Un serveur HTTP sur le téléphone ouvrirait bien plus |
+| Le téléphone envoie tous ses changements à chaque fois | L'ordinateur sait déjà lesquels il a reçus. Une sauvegarde restaurée retrouve ainsi ce qu'il lui manque |
+| Seuls les documents absents du téléphone sont envoyés, et rien si une empreinte des données n'a pas changé | Un échange courant dure une seconde |
+| La page du téléphone se recharge seule sur les pages de liste, et prévient ailleurs | Une réponse ou une note en cours n'est pas interrompue |
+| L'association n'est pas dans les sauvegardes | Une sauvegarde copiée ailleurs ne doit pas donner accès au téléphone |

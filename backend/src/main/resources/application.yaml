@@ -49,6 +49,11 @@ studyhub:
     max-size: 200MB
   backup:
     max-size: 50GB
+  phone:
+    # Écrit par scripts/reseau.ps1, voir PhoneNetwork.
+    network-file: ${STUDYHUB_NETWORK_FILE:./data/reseau.txt}
+    # Où l'application Android attend, sur le partage de connexion du téléphone.
+    port: 8490
   analysis:
     # Sans IA : texte, plan et passages annoncés par leur intitulé.
     automatic: true

@@ -3,8 +3,12 @@
 //
 // À lancer après `reference.mjs`, sur la même base jetable, jamais sur celle qui contient des cours :
 //   STUDYHUB=http://127.0.0.1:8099 node aller-retour.mjs [graine] [tours]
+//
+// Par le partage de connexion plutôt que par des fichiers, avec les classes Java de l'application :
+//   PARTAGE=172.17.0.1 CLASSES=android/build/test:android/build/classes:$ANDROID_JAR STUDYHUB=… node aller-retour.mjs
+// PARTAGE est une adresse privée de cet ordinateur. Le serveur doit la lire dans STUDYHUB_NETWORK_FILE : « 172.17.0.1|Essai ».
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -76,6 +80,35 @@ async function phone(method, path, body) {
 }
 
 let older = null
+
+// --- Partage de connexion
+
+const sharing = process.env.PARTAGE
+const application = sharing && mkdtempSync(join(tmpdir(), 'telephone-'))
+
+/** Un échange complet : progression puis cours. Avec `cut`, le téléphone s'éteint après ce nombre d'octets. */
+async function synchronize({ code, cut } = {}) {
+  const file = join(application, 'progression.json')
+  writeFileSync(file, JSON.stringify(progression()))
+  const child = spawn('java', ['-cp', process.env.CLASSES, 'fr.studyhub.telephone.Rendezvous', sharing, '8490', application, file, ...(code ? [code] : [])], {
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, ...(cut && { COUPURE: String(cut) }) },
+  })
+  let text = ''
+  for await (const chunk of child.stdout) text += chunk
+  if (!text) {
+    assert.ok(cut, 'Le téléphone n’a pas été appelé.')
+    return null
+  }
+  const answer = JSON.parse(text)
+  if (answer.changed) {
+    older = copy
+    const names = execFileSync('ls', [join(application, 'cours/donnees')], { encoding: 'utf8' }).split('\n').filter(Boolean)
+    copy = Object.fromEntries(names.map((name) => [name, readFileSync(join(application, 'cours/donnees', name), 'utf8')]))
+    engine.reset()
+  }
+  return answer
+}
 
 async function copyToPhone() {
   older = copy
@@ -238,8 +271,12 @@ async function nothingLost(when) {
 /** Un examen ouvert par `reference.mjs` empêcherait d'en commencer un autre. */
 for (const { id, finishedAt } of await computer('GET', '/exams')) if (!finishedAt) await computer('POST', `/exams/${id}/finish`)
 const start = totals(await state(computer))
-await copyToPhone()
+if (sharing) {
+  const { value } = await computer('POST', '/phones/code')
+  assert.equal((await synchronize({ code: value })).changed, true)
+} else await copyToPhone()
 let imports = 0
+let cuts = 0
 for (let round = 1; round <= rounds; round++) {
   await work(phone, 12)
   await work(computer, 6)
@@ -247,6 +284,17 @@ for (let round = 1; round <= rounds; round++) {
   // L'application se ferme et se rouvre.
   engine.reset()
   if (random() < 0.3) continue
+  if (sharing) {
+    // Parfois, le partage est coupé en plein échange, n'importe quand.
+    while (random() < 0.6) if (!(await synchronize({ cut: 1 + Math.floor(random() ** 2 * 60_000) }))) cuts++
+    const answer = await synchronize()
+    assert.equal(answer.error, null)
+    assert.equal(answer.sent, last)
+    imports++
+    await nothingLost(round)
+    if (random() < 0.4) await work(phone, 5)
+    continue
+  }
   const file = progression()
   const first = await computer('POST', '/backup/phone', file)
   assert.equal(first.known, false)
@@ -263,8 +311,13 @@ for (let round = 1; round <= rounds; round++) {
     engine.reset()
   }
 }
-assert.equal(typeof (await computer('POST', '/backup/phone', progression())).known, 'boolean')
-await copyToPhone()
+if (sharing) {
+  await synchronize()
+  assert.equal((await synchronize()).changed, false, 'Sans rien de nouveau, rien ne doit être renvoyé.')
+} else {
+  assert.equal(typeof (await computer('POST', '/backup/phone', progression())).known, 'boolean')
+  await copyToPhone()
+}
 
 const here = await state(computer)
 const there = await state(phone)
@@ -278,4 +331,4 @@ for (const id of done.quizzes) assert.ok(here[`/quiz/attempts/${id}`]?.finishedA
 for (const id of done.exams) assert.ok(here[`/exams/${id}`]?.summary.finishedAt, `Examen ${id}`)
 await nothingLost('fin')
 await vite.close()
-console.log(`${imports + 1} retours, ${done.reviews} révisions, ${done.seconds / 60} minutes, rien de perdu ni de doublé.`, used)
+console.log(`${imports + 1} retours, ${sharing ? `${cuts} coupures, ` : ''}${done.reviews} révisions, ${done.seconds / 60} minutes, rien de perdu ni de doublé.`, used)

@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -30,6 +32,10 @@ class BackupService {
 
     /** {@code lastBackupAt} est nul si aucune sauvegarde n'a été téléchargée. */
     record Status(Instant lastBackupAt, Copy safetyCopy) {
+    }
+
+    /** @param digest change dès qu'une donnée lue par le téléphone change */
+    record PhoneCopy(String digest, Path file) {
     }
 
     private final BackupWriter writer;
@@ -66,6 +72,18 @@ class BackupService {
         return exclusively(() -> {
             write(preparedPath());
             return Files.size(preparedPath());
+        });
+    }
+
+    /**
+     * Copie destinée à un téléphone, sans les documents qu'il a déjà. Vide si rien n'a changé depuis {@code known}.
+     * L'appelant supprime le fichier après l'envoi.
+     */
+    Optional<PhoneCopy> forPhone(UUID owner, Set<UUID> have, String known) throws IOException {
+        return exclusively(() -> {
+            Path target = folder.resolve(owner + "-telephone.zip");
+            String digest = writer.writeForPhone(owner, target, have, known);
+            return digest.equals(known) ? Optional.empty() : Optional.of(new PhoneCopy(digest, target));
         });
     }
 

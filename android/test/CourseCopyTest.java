@@ -37,7 +37,8 @@ final class CourseCopyTest {
             check("document servi : " + path, same(copy, "/fichiers/" + version.getString("document_id"), entries.get(path)));
             documents++;
         }
-        check("aucun fichier en trop", documents > 0 && new File(directory, "cours/fichiers").list().length == documents);
+        check("aucun fichier en trop", documents > 0 && new File(directory, "documents").list().length == documents
+                && !new File(directory, "cours/fichiers").exists());
         for (String path : List.of("/fichiers/../../secret", "/donnees/../fichiers", "/donnees/absente.jsonl", "/fichiers/", "/donnees/a/b.jsonl")) {
             check("adresse refusée : " + path, copy.find(path) == null);
         }
@@ -48,7 +49,6 @@ final class CourseCopyTest {
         refused(copy, "autre fichier", "bonjour".getBytes(), "pas une sauvegarde");
         refused(copy, "fichier vide", new byte[0], "pas une sauvegarde");
         refused(copy, "autre ZIP", zip(Map.of("a.txt", new byte[3])), "pas une sauvegarde");
-        refused(copy, "document manquant", changed(entries, e -> e.keySet().removeIf(n -> n.endsWith(".pdf"))), "incomplète");
         refused(copy, "document modifié", changed(entries, e -> e.replaceAll((n, b) -> n.endsWith(".pdf") ? new byte[10] : b)), "incomplète");
         refused(copy, "table manquante", changed(entries, e -> e.remove("donnees/quiz_question.jsonl")), "incomplète");
         refused(copy, "format plus récent", changed(entries, e -> e.put("studyhub.json", manifest.replace("\"format\":1", "\"format\":2").getBytes())), "plus récente");
@@ -66,8 +66,40 @@ final class CourseCopyTest {
         // Arrêt du téléphone entre les deux déplacements.
         check("préparation", new File(directory, "cours").renameTo(new File(directory, "cours.ancien")));
         copy.recover();
-        check("copie retrouvée après un arrêt", copy.find("/donnees/quiz_question.jsonl") != null && directory.list().length == 1);
+        check("copie retrouvée après un arrêt", copy.find("/donnees/quiz_question.jsonl") != null && directory.list().length == 2);
+        partial(entries, manifest);
         System.out.println(passed + " vérifications réussies.");
+    }
+
+    /** Envoi par le partage de connexion : sans les documents déjà là. */
+    private static void partial(Map<String, byte[]> entries, String manifest) throws Exception {
+        File directory = Files.createTempDirectory("studyhub").toFile();
+        CourseCopy copy = new CourseCopy(directory);
+        byte[] light = changed(entries, e -> e.keySet().removeIf(n -> n.startsWith("Mes cours/")));
+        refused(copy, "document absent des deux côtés", light, "incomplète");
+        copy.replace(new ByteArrayInputStream(zip(entries)), 0, p -> { });
+        check("pas d'empreinte pour un fichier", copy.digest() == null);
+        var versions = copy.versions();
+        copy.replace(new ByteArrayInputStream(light), 0, "empreinte-1", p -> { });
+        check("empreinte retenue", "empreinte-1".equals(copy.digest()));
+        check("documents gardés", !versions.isEmpty() && versions.equals(copy.versions()));
+        var row = new org.json.JSONObject(text(entries, "donnees/document_version.jsonl").split("\n")[0]);
+        String path = new org.json.JSONObject(manifest).getJSONObject("files").getString(row.getString("id"));
+        check("document toujours servi", same(copy, "/fichiers/" + row.getString("document_id"), entries.get(path)));
+
+        // Rangement de la 1.5 : chaque document dans la copie, sous son propre nom.
+        File files = new File(directory, "cours/fichiers");
+        files.mkdir();
+        for (File note : new File(directory, "cours/versions").listFiles()) {
+            Files.move(directory.toPath().resolve("documents").resolve(Files.readString(note.toPath())), files.toPath().resolve(note.getName()));
+            note.delete();
+        }
+        check("ancien rangement lisible", same(copy, "/fichiers/" + row.getString("document_id"), entries.get(path)));
+        new File(directory, "documents/inutile").createNewFile();
+        copy.recover();
+        check("ancien rangement repris", versions.equals(copy.versions()) && !files.exists()
+                && same(copy, "/fichiers/" + row.getString("document_id"), entries.get(path)));
+        check("document inutile effacé", new File(directory, "documents").list().length == versions.size());
     }
 
     interface Edit {

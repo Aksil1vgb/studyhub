@@ -4,7 +4,8 @@ import { Button } from '../components/Button'
 import { Page } from '../components/Page'
 import { useBackupStatus } from '../features/backup/backup'
 import { dateTime, localDay } from '../lib/format'
-import { bridge, onExport, onImport, type ImportState } from './bridge'
+import { ComputerSection } from './ComputerSection'
+import { bridge, onCourses, onExport, onImport, type ImportState } from './bridge'
 
 /** Choix de la sauvegarde, puis avancement de la copie. À la fin, l'application recharge la page. */
 function ImportButton({ label }: { label: string }) {
@@ -40,11 +41,14 @@ const steps = [
 
 /** Premier lancement, avant toute copie. */
 export function Welcome() {
+  useEffect(() => onCourses(() => window.location.reload()), [])
   return (
     <main>
       <Page title="Tes cours sur ton téléphone">
         <div className="max-w-xl space-y-6">
           <p>Une fois copiés ici, tes cours, tes notes, tes cartes et tes QCM marchent sans réseau et même quand ton ordinateur est éteint.</p>
+          <ComputerSection />
+          <h2 className="text-xl font-semibold">Ou avec un fichier</h2>
           <ol className="list-decimal space-y-2 pl-6">
             {steps.map((step) => (
               <li key={step}>{step}</li>
@@ -62,7 +66,7 @@ function UpdateSection() {
   return (
     <section aria-labelledby="copie" className="space-y-4">
       <h2 id="copie" className="text-xl font-semibold">
-        Cours copiés de l’ordinateur
+        Sans partage de connexion : copier un fichier
       </h2>
       {copiedAt && <p className="text-soft">Sauvegarde du {dateTime(copiedAt)}.</p>}
       <p>
@@ -110,6 +114,7 @@ function ProgressSection() {
 export function PhoneSettings() {
   return (
     <>
+      <ComputerSection />
       <UpdateSection />
       <ProgressSection />
     </>

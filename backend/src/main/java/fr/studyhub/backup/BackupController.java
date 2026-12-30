@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 
+import fr.studyhub.auth.CurrentUser;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -33,10 +35,12 @@ class BackupController {
 
     private final BackupService backups;
     private final PhoneImporter phone;
+    private final CurrentUser currentUser;
 
-    BackupController(BackupService backups, PhoneImporter phone) {
+    BackupController(BackupService backups, PhoneImporter phone, CurrentUser currentUser) {
         this.backups = backups;
         this.phone = phone;
+        this.currentUser = currentUser;
     }
 
     @Operation(summary = "État de la sauvegarde ou de la restauration")
@@ -72,7 +76,7 @@ class BackupController {
     @Operation(summary = "Ajoute le travail fait sur le téléphone, sans rien remplacer")
     @PostMapping("/phone")
     PhoneImporter.Result addPhoneProgress(@RequestBody PhoneFile file) {
-        return phone.add(file);
+        return phone.add(currentUser.id(), file);
     }
 
     @Operation(summary = "Télécharge la copie faite avant la dernière restauration")

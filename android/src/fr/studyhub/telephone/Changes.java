@@ -78,6 +78,11 @@ final class Changes extends SQLiteOpenHelper {
         return json.append("]}").toString();
     }
 
+    /** Numéro du dernier changement. */
+    synchronized long last() {
+        return DatabaseUtils.longForQuery(getReadableDatabase(), "select last from install", null);
+    }
+
     /** Tous les changements, ou aucun. Un numéro ne sert qu'une fois : l'ordinateur sait ainsi ce qu'il a déjà reçu. */
     synchronized void save(String list) throws JSONException {
         JSONArray changes = new JSONArray(list);

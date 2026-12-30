@@ -1,8 +1,10 @@
 import { ChartNoAxesColumn, FileText, GalleryVerticalEnd, House, Library, LogOut, MessagesSquare, Settings, Timer } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { useSignOut } from '../features/auth/auth'
 import { phone } from '../lib/phone'
+
+const NewCourses = lazy(() => import('../phone/NewCourses').then((m) => ({ default: m.NewCourses })))
 
 const pages = [
   { to: '/', label: 'Tableau de bord', short: 'Accueil', Icon: House },
@@ -53,6 +55,11 @@ export function Layout({ username }: { username: string }) {
         )}
       </aside>
       <main id="contenu" tabIndex={-1} className="min-w-0 outline-none">
+        {phone && (
+          <Suspense>
+            <NewCourses />
+          </Suspense>
+        )}
         <Outlet />
       </main>
       <ScrollRestoration />

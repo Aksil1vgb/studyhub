@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../lib/api'
 import { localDay } from '../../lib/format'
-import type { BackupStatus, PhoneProgress } from '../../lib/types'
+import type { BackupStatus, PhoneProgress, PhonesStatus } from '../../lib/types'
 import { authKey } from '../auth/auth'
 
 const backupKey = ['backup'] as const
@@ -58,5 +58,32 @@ export function useDeleteSafetyCopy() {
   return useMutation({
     mutationFn: () => api('DELETE', '/backup/safety-copy'),
     onSuccess: () => client.invalidateQueries({ queryKey: backupKey }),
+  })
+}
+
+const phonesKey = ['phones'] as const
+
+/** Relu souvent tant qu'un code est affiché : c'est le téléphone qui termine l'association. */
+export function usePhones() {
+  return useQuery({
+    queryKey: phonesKey,
+    queryFn: () => api<PhonesStatus>('GET', '/phones'),
+    refetchInterval: (query) => (query.state.data?.code ? 2000 : 15_000),
+  })
+}
+
+export function usePhoneCode() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (open: boolean) => api(open ? 'POST' : 'DELETE', '/phones/code'),
+    onSuccess: () => client.invalidateQueries({ queryKey: phonesKey }),
+  })
+}
+
+export function useRemovePhone() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (device: string) => api('DELETE', `/phones/${device}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: phonesKey }),
   })
 }

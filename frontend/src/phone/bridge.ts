@@ -28,6 +28,28 @@ interface Bridge {
   choose(): void
   /** Demande où enregistrer la progression, sous ce nom. Le résultat arrive par l'événement `export`. */
   export(name: string): void
+  /** `ComputerState` en JSON. */
+  computer(): string
+  /** Associe l'ordinateur qui affiche ce code. Faux si le code est incomplet. */
+  pair(code: string): boolean
+  cancelPairing(): void
+  /** Demande un échange dès que possible, sans attendre le prochain. */
+  sync(): void
+  unpair(): void
+}
+
+/** L'ordinateur associé, par le partage de connexion du téléphone. L'événement `ordinateur` annonce un changement. */
+export interface ComputerState {
+  paired: boolean
+  /** Instant du dernier échange complet, ou 0. */
+  syncedAt: number
+  /** Le partage de connexion est actif. */
+  sharing: boolean
+  /** Un code tapé attend l'appel de l'ordinateur. */
+  pairing: boolean
+  /** Avancement de l'échange en cours, ou nul. */
+  percent: number | null
+  error: string | null
 }
 
 declare global {
@@ -60,4 +82,17 @@ export function onExport(listener: (error: string | null) => void): () => void {
   const receive = (event: Event) => listener((event as CustomEvent<{ error: string | null }>).detail.error)
   window.addEventListener('export', receive)
   return () => window.removeEventListener('export', receive)
+}
+
+export const computerState = () => JSON.parse(bridge().computer()) as ComputerState
+
+export function onComputer(listener: () => void): () => void {
+  window.addEventListener('ordinateur', listener)
+  return () => window.removeEventListener('ordinateur', listener)
+}
+
+/** Une nouvelle copie des cours est en place. La page garde l'ancienne jusqu'à ce qu'elle soit rechargée. */
+export function onCourses(listener: () => void): () => void {
+  window.addEventListener('cours', listener)
+  return () => window.removeEventListener('cours', listener)
 }

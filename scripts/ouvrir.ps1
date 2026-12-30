@@ -132,6 +132,10 @@ while (-not (Test-Address "http://127.0.0.1:$port")) {
     Start-Sleep -Seconds 1
 }
 
+# Repère le partage de connexion du téléphone, pour la synchronisation. Sans fenêtre, et sans effet ailleurs.
+Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+    "`"$(Join-Path $PSScriptRoot 'reseau.ps1')`"", '-Adresse', "http://127.0.0.1:$port"
+
 # 4. Une fenêtre sans onglets ni barre d'adresse, avec Edge, Brave ou Chrome. Sinon, le navigateur habituel.
 $browser = Find-File @(foreach ($name in 'Microsoft/Edge', 'BraveSoftware/Brave-Browser', 'Google/Chrome') {
     foreach ($root in ${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA) {

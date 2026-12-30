@@ -28,11 +28,14 @@ services:
       STUDYHUB_FILES_DIR: /data/fichiers
       # Ollama est installé sur Windows, hors de Docker, pour utiliser la carte graphique.
       STUDYHUB_OLLAMA_URL: ${STUDYHUB_OLLAMA_URL:-http://host.docker.internal:11434}
+      STUDYHUB_NETWORK_FILE: /reseau/reseau.txt
     extra_hosts:
       # Déjà connu de Docker Desktop. Nécessaire ailleurs, par exemple sous Linux.
       - "host.docker.internal:host-gateway"
     volumes:
       - fichiers:/data/fichiers
+      # Réseaux de Windows, notés par scripts/reseau.ps1 pour reconnaître le partage de connexion du téléphone.
+      - ./reseau:/reseau:ro
     depends_on:
       db:
         condition: service_healthy

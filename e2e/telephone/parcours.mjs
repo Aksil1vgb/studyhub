@@ -37,6 +37,11 @@ async function phone() {
       },
       forget: () => undefined,
       export: () => setTimeout(() => dispatchEvent(new CustomEvent('export', { detail: { error: null } })), 100),
+      computer: () => JSON.stringify({ paired: false, syncedAt: 0, sharing: true, pairing: false, percent: null, error: null, ...JSON.parse(localStorage.getItem('ordinateur') ?? '{}') }),
+      pair: () => (localStorage.setItem('ordinateur', '{"pairing":true}'), true),
+      cancelPairing: () => localStorage.removeItem('ordinateur'),
+      sync: () => undefined,
+      unpair: () => localStorage.removeItem('ordinateur'),
       choose: async () => {
         tell(40, null)
         await new Promise((done) => setTimeout(done, 300))
@@ -157,6 +162,21 @@ try {
   await button('Enregistrer ma progression').click()
   check('progression enregistrée', await shows('Il reste à copier ce fichier sur l’ordinateur.'))
   await look('parametres')
+  await page.getByLabel('Code affiché par l’ordinateur').fill('ABCD EFGH 1234 5678')
+  await button('Associer l’ordinateur').click()
+  check('attend l’ordinateur', await shows('J’attends l’ordinateur.'))
+  await page.evaluate(() => {
+    localStorage.setItem('ordinateur', JSON.stringify({ paired: true, syncedAt: Date.now() }))
+    dispatchEvent(new Event('ordinateur'))
+  })
+  check('ordinateur associé', await shows('Dernière synchronisation'))
+  await look('ordinateur-associe')
+  await go(`/cours/${course.id}/qcm`)
+  await page.evaluate(() => dispatchEvent(new Event('cours')))
+  check('nouveaux cours annoncés sans interrompre', await shows('Tes cours viennent d’être mis à jour.'))
+  await look('nouveaux-cours')
+  await Promise.all([page.waitForEvent('load'), button('Afficher').click()])
+  check('page relue', !(await page.getByText('Tes cours viennent d’être mis à jour.').isVisible()))
   await page.emulateMedia({ colorScheme: 'dark' })
   await go(`/cours/${course.id}/qcm`)
   await look('sombre')

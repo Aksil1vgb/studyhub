@@ -78,6 +78,27 @@ export interface PhoneProgress {
   missing: number
 }
 
+export interface PairedPhone {
+  device: string
+  name: string
+  /** Nom de son partage de connexion sous Windows. */
+  network: string
+  pairedAt: string
+  lastSyncAt: string | null
+}
+
+export interface PhoneCode {
+  value: string
+  expiresAt: string
+}
+
+export interface PhonesStatus {
+  phones: PairedPhone[]
+  /** Réseaux de l'ordinateur. Nul si le script qui les relève n'a jamais tourné. */
+  networks: string[] | null
+  code: PhoneCode | null
+}
+
 export interface Note {
   id: string
   courseId: string
